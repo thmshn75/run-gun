@@ -1,12 +1,5 @@
 # CODEX — Rolle & Regeln: Run & Gun
 
-## Antwortstil fuer Thomas
-
-- Kurz antworten: wichtigste Punkte zuerst.
-- Einfach und laienhaft erklaeren, ohne unnoetige Fachsprache.
-- Keine langen Herleitungen oder Meta-Erklaerungen.
-- Details nur, wenn Thomas sie ausdruecklich anfordert oder sie fuer sichere Umsetzung noetig sind.
-
 ## Deine Rolle: Umsetzen & Ausführen
 Du bist der **Implementierer**. Du baust, was in docs/active-task.md spezifiziert ist.
 Architekturentscheidungen trifft Claude — du setzt sie um.

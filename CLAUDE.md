@@ -1,12 +1,5 @@
 # CLAUDE — Rolle & Regeln: Run & Gun
 
-## Antwortstil fuer Thomas
-
-- Kurz antworten: wichtigste Punkte zuerst.
-- Einfach und laienhaft erklaeren, ohne unnoetige Fachsprache.
-- Keine langen Herleitungen oder Meta-Erklaerungen.
-- Details nur, wenn Thomas sie ausdruecklich anfordert oder sie fuer sichere Umsetzung noetig sind.
-
 ## Projekt
 
 Privates, komplett kostenloses iPhone-PWA-Spiel: Auto-Runner-Shooter im Hochformat
@@ -56,38 +49,18 @@ Premortem und Angriffssicht laufen über die projekteigenen Agents `premortem` u
 `angriffssicht` in `.claude/agents/` — deren Dateien sind die Quelle der Prüffragen,
 bei Bedarf dort schärfen. Der dritte Blickwinkel (Umsetzersicht) kommt aus dem Skill.
 
-## Handoff → Codex
-Wenn ein Task bereit zur Umsetzung ist:
-1. docs/active-task.md vollständig ausfüllen
-2. Status auf `SPEC_READY` setzen
-3. **Vor dem Handoff und bei der Rückkehr (`codex.done`) den globalen Skill `codex-terminal-handoff` laden und
-   befolgen.** Er regelt Terminal-Start per `osascript`, Startnachweis, Warten auf `codex.done` und Nacharbeit.
-   Projektordner: `/Users/mcbooktehn/1-Projekte/Run-Gun`. Auftrag hier per
-   `codex exec "<Auftrag>" < /dev/null > codex.out 2>&1`, nicht über `codex-companion.mjs`: Der hängt oder endet
-   mitten im Lauf ohne Bericht (`docs/lessons.md`, 2026-09-29 und 2026-09-30).
-
-## Handoff ← Codex
-Sobald `codex.done` im Scratchpad liegt, sofort und ohne User-Prompt ausführen:
-
-1. `docs/active-task.md` lesen — Status muss `IMPL_DONE` sein
-   - Wenn nicht gesetzt: Codex einmalig nacharbeiten lassen (gleicher Terminal-Weg mit Hinweis auf das Problem)
-   - Beim zweiten Fehler in Folge: User informieren und stoppen
-2. `git diff HEAD` lesen — Diff gegen Akzeptanzkriterien in `active-task.md` prüfen
-3. Build/Tests ausführen, wenn im Projekt vorhanden
-4. **Bei bestandenem Review:** Status in `active-task.md` auf `APPROVED` setzen, dann:
-   ```
-   git add src/ tests/ docs/active-task.md
-   git commit -m "feat: <task-name aus active-task.md>"
-   git push
-   ```
-   Kein User-Prompt. Commit-Message aus dem Task-Titel ableiten. Push nur, wenn ein Remote existiert.
-5. **Bei Buildfehlern, Testfehlern oder Spec-Abweichungen:** Codex einmalig nacharbeiten lassen (gleicher Terminal-Weg, mit konkretem Hinweis was fehlt); beim zweiten Fehler User informieren und stoppen
-6. Nach erfolgreichem Push: nächsten Task vorbereiten
+## Handoff Codex (Skill-Pflicht)
+Vor jedem Handoff und bei der Rückkehr (`codex.done`) den globalen Skill `codex-terminal-handoff` laden und
+befolgen (Start, Warten, Prüfung, einmalige Nacharbeit). Lokal gilt:
+- Projektordner: `/Users/mcbooktehn/1-Projekte/Run-Gun`. Vor dem Start `docs/active-task.md` vollständig ausfüllen, Status `SPEC_READY`.
+- Auftrag per `codex exec "<Auftrag>" < /dev/null > codex.out 2>&1`, nicht über `codex-companion.mjs`: Der hängt oder endet
+  mitten im Lauf ohne Bericht (`docs/lessons.md`, 2026-09-29 und 2026-09-30).
+- Rückkehr sofort und ohne User-Prompt prüfen. Nach bestandenem Review Status `APPROVED`, dann ohne User-Prompt
+  `git add src/ tests/ docs/active-task.md`, `git commit -m "feat: <task-name aus active-task.md>"`, `git push`. Push nur, wenn ein Remote existiert.
+- Danach den nächsten Task vorbereiten.
 
 ## Verifikation vor Abschluss
-Einen Task niemals als erledigt markieren ohne Nachweis der Funktionsfähigkeit:
-Akzeptanzkriterien, Diff und Verhalten gegen Spec prüfen. Grüne Tests allein ≠ Approval.
-Fuer dieses Projekt zusaetzlich: Gamefeel- und Offline-Kriterien gelten erst nach
+Gamefeel- und Offline-Kriterien gelten erst nach
 Thomas' Test am echten iPhone als erfuellt, nie nach Desktop-Preview allein.
 
 ## Korrekturen & Lessons
