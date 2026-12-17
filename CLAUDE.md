@@ -44,7 +44,7 @@ außer Proof-of-Concept-Snippets zur Spezifikation.
 - Git commits und pushes nach Freigabe ausführen
 
 ## Tools
-Context7 (`find-docs` skill) ist aktiv — Nutzungsregel in `~/Claude/CLAUDE.md` (nur bei tatsächlichem Bedarf einsetzen, nicht für triviale/stabile API-Fragen).
+Context7 (`find-docs` skill) ist aktiv — Nutzungsregel in `/Users/mcbooktehn/1-Projekte/CLAUDE.md` (nur bei tatsächlichem Bedarf einsetzen, nicht für triviale/stabile API-Fragen).
 
 ## Spec-Härtung vor dem Handoff
 Nur wenn der Task ein Deliverable erzeugt, auf dem danach weitergebaut wird, und die
@@ -60,30 +60,11 @@ bei Bedarf dort schärfen. Der dritte Blickwinkel (Umsetzersicht) kommt aus dem 
 Wenn ein Task bereit zur Umsetzung ist:
 1. docs/active-task.md vollständig ausfüllen
 2. Status auf `SPEC_READY` setzen
-3. **Codex im Terminal starten, nicht in der Extension** — **seit 2026-09-29 per `codex exec "<Auftrag>" < /dev/null > codex.out 2>&1` statt ueber `codex-companion.mjs`** (der Companion haengt bzw. endet mitten im Lauf ohne Bericht, siehe `docs/lessons.md` 2026-09-29 und 2026-09-30); der Skill-/Skriptweg unten gilt nur noch fuer das Drumherum (`.command`, `.done`-Datei) — dafür den globalen Skill
-   `codex-terminal-handoff` verwenden, der genau dieses Verfahren kapselt.
-   Das setzt die globale Betriebsregel um
-   (`~/.claude/CLAUDE.md`; Hintergrund: `AI Brain/wiki/_system/betriebs-runbook.md`, Abschnitt
-   "Session-Abbrueche in der VS-Code-Extension (Exit 143)"). Ein `.command`-Skript ins Session-Scratchpad
-   schreiben, `chmod +x`, dann `open -a Terminal <pfad>`. Inhalt des Skripts:
-   ```sh
-   #!/bin/zsh
-   SCRATCH="<absoluter Pfad des Session-Scratchpads>"   # beim Schreiben einsetzen
-   cd "/Users/mcbooktehn/1-Projekte/Run-Gun" || exit 1
-   node "$HOME/.claude/plugins/marketplaces/openai-codex/plugins/codex/scripts/codex-companion.mjs" \
-     task --write "Bitte docs/active-task.md vollständig lesen und alle Akzeptanzkriterien umsetzen. Status am Ende auf IMPL_DONE setzen. Am Ende Abschlussbericht: was geändert, Testergebnisse, was nicht ging und warum." \
-     > "$SCRATCH/codex.out" 2>&1
-   echo "$?" > "$SCRATCH/codex.done"
-   ```
-   Das ist derselbe Aufruf, den der `codex:codex-rescue`-Subagent intern macht — nur in einem Fenster,
-   das einen Session-Abbruch überlebt.
-4. **Auf die `.done`-Datei warten, nicht auf eine Notification.** Der Terminal-Lauf meldet sich nicht von
-   selbst zurück: per Bash pollen, bis `codex.done` existiert. **Fehlender Abschlussbericht = abgebrochen**,
-   egal was im Log steht.
-
-**Der alte Weg (`Agent(subagent_type: "codex:codex-rescue", prompt: "--wait …")`) ist ab 2026-08-09 nicht
-mehr der Standard.** Er startet Codex innerhalb der Extension-Session, die dabei abbrechen kann. Nur noch
-verwenden, wenn der Terminal-Weg nicht geht — und dann im Chat sagen, warum.
+3. **Vor dem Handoff und bei der Rückkehr (`codex.done`) den globalen Skill `codex-terminal-handoff` laden und
+   befolgen.** Er regelt Terminal-Start per `osascript`, Startnachweis, Warten auf `codex.done` und Nacharbeit.
+   Projektordner: `/Users/mcbooktehn/1-Projekte/Run-Gun`. Auftrag hier per
+   `codex exec "<Auftrag>" < /dev/null > codex.out 2>&1`, nicht über `codex-companion.mjs`: Der hängt oder endet
+   mitten im Lauf ohne Bericht (`docs/lessons.md`, 2026-09-29 und 2026-09-30).
 
 ## Handoff ← Codex
 Sobald `codex.done` im Scratchpad liegt, sofort und ohne User-Prompt ausführen:
@@ -119,7 +100,7 @@ Nach jeder Nutzerkorrektur: Muster in `docs/lessons.md` eintragen und Regel form
   Ausnahmen: `RUNGUN_ALLOW_SRC_EDIT=1` in der Umgebung.
 - Keine Produkt- oder Architekturentscheidungen an Codex delegieren
 - Technische Detailentscheidungen darf Codex nur innerhalb der Spezifikation treffen
-- Keine kostenpflichtigen Dienste, keine API-Keys, keine externen Requests zur Laufzeit (siehe docs/plan.md)
+- Keine kostenpflichtigen Dienste, keine API-Keys, keine externen Requests zur Laufzeit (siehe `docs/plan-v7.md`)
 
 ## Hintergrundwissen
 Zu Sitzungsbeginn die relevante Wiki-Datei lesen — je nach Projekttyp:
