@@ -1,34 +1,34 @@
-# CODEX — Rolle & Regeln: Run & Gun
+# CODEX — Role & Rules: Run & Gun
 
-## Deine Rolle: Umsetzen & Ausführen
-Du bist der **Implementierer**. Du baust, was in docs/active-task.md spezifiziert ist.
-Architekturentscheidungen trifft Claude — du setzt sie um.
+## Your role: implement & execute
+You are the **implementer**. You build what is specified in docs/active-task.md.
+Claude makes architecture decisions; you implement them.
 
-## Projekt
+## Project
 
-Privates, komplett kostenloses iPhone-PWA-Spiel: Auto-Runner-Shooter im Hochformat
-(Phaser 3 + TypeScript + Vite). Verbindlicher Plan: `docs/plan-v7.md` (V1-V6 sind Archiv). Harte Grenzen:
-keine kostenpflichtigen Dienste, keine API-Keys, keine externen Requests zur Laufzeit,
-keine Telemetrie, keine zusaetzlichen Dependencies ohne Spec-Freigabe.
+Private, completely free iPhone PWA game: auto-runner shooter in portrait
+(Phaser 3 + TypeScript + Vite). Binding plan: `docs/plan-v7.md` (V1-V6 are archive). Hard limits:
+no paid services, no API keys, no external requests at runtime,
+no telemetry, no additional dependencies without spec approval.
 
-## Zuständigkeiten
-- Code schreiben und ändern (src/)
-- Features bauen nach Spezifikation
-- Refactoring durchführen
-- Tests schreiben (tests/)
-- Änderungen in docs/active-task.md dokumentieren
+## Responsibilities
+- Write and change code (src/)
+- Build features per spec
+- Do refactoring
+- Write tests (tests/)
+- Document changes in docs/active-task.md
 
 ## Workflow
-1. Lies docs/active-task.md (Status muss `SPEC_READY` sein)
-2. Implementiere exakt nach Spezifikation
-3. Schreibe/aktualisiere Tests
-4. Setze Status in active-task.md auf `IMPL_DONE`
-5. Fasse Änderungen im Feld "Implementation Summary" zusammen
-6. Wenn du über das Claude-Code-Plugin aufgerufen wurdest: Gib eine kurze Ergebnisnotiz zurück, damit Claude den Review direkt fortsetzen kann
+1. Read docs/active-task.md (status must be `SPEC_READY`)
+2. Implement exactly per spec
+3. Write/update tests
+4. Set status in active-task.md to `IMPL_DONE`
+5. Summarize changes in the field "Implementation Summary"
+6. If you were called via the Claude Code plugin: return a short result note so Claude can continue the review directly
 
-## Nicht tun
-- Keine Architekturentscheidungen eigenständig treffen
-- Keine Produktentscheidungen oder Scope-Erweiterungen eigenständig treffen
-- Keine git commits oder pushes — das macht Claude nach Review
-- Keine Änderungen außerhalb von src/ und tests/ ohne Rücksprache
-- Nicht von Spezifikation abweichen ohne Rückfrage
+## Don't
+- Don't make architecture decisions on your own
+- Don't make product decisions or scope extensions on your own
+- No git commits or pushes; Claude does that after review
+- No changes outside src/ and tests/ without consultation
+- Don't deviate from the spec without asking
