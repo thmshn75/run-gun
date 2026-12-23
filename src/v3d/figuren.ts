@@ -6,8 +6,20 @@ import bUrl from './bilder/v3d-zombie-b.webp?url'
 import cUrl from './bilder/v3d-zombie-c.webp?url'
 import { FIGUREN } from './balance3d'
 
-export interface ZombieEintrag { x: number; z: number; dreh: number; variante: number; groesse: number }
-export interface ZombieBau { formen: THREE.BufferGeometry[]; materialien: [THREE.MeshStandardMaterial, THREE.MeshStandardMaterial, THREE.MeshStandardMaterial]; bemalungen: THREE.Texture[]; dauer: number; dreiecke: number }
+export interface ZombieEintrag {
+  x: number
+  z: number
+  dreh: number
+  variante: number
+  groesse: number
+}
+export interface ZombieBau {
+  formen: THREE.BufferGeometry[]
+  materialien: [THREE.MeshStandardMaterial, THREE.MeshStandardMaterial, THREE.MeshStandardMaterial]
+  bemalungen: THREE.Texture[]
+  dauer: number
+  dreiecke: number
+}
 
 export function bildFuer(gruppe: number, zeit: number, dauer = FIGUREN.ZOMBIE_ZYKLUS_S): number {
   const bild = Math.floor(Math.max(0, zeit) / dauer * FIGUREN.ZOMBIE_FORMEN)
@@ -38,10 +50,21 @@ function aufDerStelle(clip: THREE.AnimationClip): void {
   for (const t of clip.tracks) {
     if (!t.name.endsWith('.position')) continue
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity
-    for (let i = 0; i < t.values.length; i += 3) { minX = Math.min(minX, t.values[i]); maxX = Math.max(maxX, t.values[i]); minZ = Math.min(minZ, t.values[i+2]); maxZ = Math.max(maxZ, t.values[i+2]) }
-    if (maxX-minX+maxZ-minZ > weite) { beste = t; weite = maxX-minX+maxZ-minZ }
+    for (let i = 0; i < t.values.length; i += 3) {
+      minX = Math.min(minX, t.values[i])
+      maxX = Math.max(maxX, t.values[i])
+      minZ = Math.min(minZ, t.values[i + 2])
+      maxZ = Math.max(maxZ, t.values[i + 2])
+    }
+    if (maxX - minX + maxZ - minZ > weite) {
+      beste = t
+      weite = maxX - minX + maxZ - minZ
+    }
   }
-  if (beste) for (let i=0;i<beste.values.length;i+=3) { beste.values[i]=beste.values[0]; beste.values[i+2]=beste.values[2] }
+  if (beste) for (let i = 0; i < beste.values.length; i += 3) {
+    beste.values[i] = beste.values[0]
+    beste.values[i + 2] = beste.values[2]
+  }
 }
 
 export function backe(gltf: GLTF, hoehe = FIGUREN.ZOMBIE_HOEHE): THREE.BufferGeometry[] {
@@ -62,8 +85,10 @@ export function backe(gltf: GLTF, hoehe = FIGUREN.ZOMBIE_HOEHE): THREE.BufferGeo
       const g=netz.geometry, p=new Float32Array(g.attributes.position.count*3)
       if (netz instanceof THREE.SkinnedMesh) netz.skeleton.update()
       for (let i=0;i<g.attributes.position.count;i++) {
-        netz.getVertexPosition(i,v); v.applyMatrix4(netz.matrixWorld)
-        p.set([v.x,v.y,v.z],i*3); grenzen.expandByPoint(v)
+        netz.getVertexPosition(i, v)
+        v.applyMatrix4(netz.matrixWorld)
+        p.set([v.x, v.y, v.z], i * 3)
+        grenzen.expandByPoint(v)
       }
       teile.push(p)
     }
@@ -75,31 +100,54 @@ export function backe(gltf: GLTF, hoehe = FIGUREN.ZOMBIE_HOEHE): THREE.BufferGeo
   for (let f=0;f<posen.length;f++) {
     const teile: THREE.BufferGeometry[]=[]
     let minY=Infinity, cx=0,cz=0,n=0
-    for (const p of posen[f]) for(let i=0;i<p.length;i+=3){minY=Math.min(minY,p[i+1]);cx+=p[i];cz+=p[i+2];n++}
-    cx/=n;cz/=n
-    if(f===0){referenzX=cx;referenzZ=cz}
+    for (const p of posen[f]) for (let i = 0; i < p.length; i += 3) {
+      minY = Math.min(minY, p[i + 1])
+      cx += p[i]
+      cz += p[i + 2]
+      n++
+    }
+    cx /= n
+    cz /= n
+    if (f === 0) {
+      referenzX = cx
+      referenzZ = cz
+    }
     for(let k=0;k<netze.length;k++) {
       const src=netze[k].geometry,p=posen[f][k]
-      for(let i=0;i<p.length;i+=3){p[i]=(p[i]-cx+referenzX)*faktor;p[i+1]=(p[i+1]-minY)*faktor;p[i+2]=(p[i+2]-cz+referenzZ)*faktor}
+      for (let i = 0; i < p.length; i += 3) {
+        p[i] = (p[i] - cx + referenzX) * faktor
+        p[i + 1] = (p[i + 1] - minY) * faktor
+        p[i + 2] = (p[i + 2] - cz + referenzZ) * faktor
+      }
       const teil=new THREE.BufferGeometry()
       teil.setAttribute('position',new THREE.BufferAttribute(p,3))
       teil.setAttribute('uv',src.attributes.uv)
       if(src.index)teil.setIndex(src.index)
       teile.push(teil)
     }
-    if(f===0){const merged=mergeGeometries(teile);if(!merged)throw new Error('Zombie-Teilnetze unvereinbar');merged.computeVertexNormals();formen.push(merged)}
+    if (f === 0) {
+      const merged = mergeGeometries(teile)
+      if (!merged) throw new Error('Zombie-Teilnetze unvereinbar')
+      merged.computeVertexNormals()
+      formen.push(merged)
+    }
     else {
       const form=formen[0].clone(), position=new Float32Array(form.attributes.position.count*3)
       let offset=0
-      for(const p of posen[f]){position.set(p,offset);offset+=p.length}
+      for (const p of posen[f]) {
+        position.set(p, offset)
+        offset += p.length
+      }
       form.setAttribute('position',new THREE.BufferAttribute(position,3))
       form.setAttribute('uv',formen[0].attributes.uv)
       form.setIndex(formen[0].index)
-      form.computeVertexNormals();formen.push(form)
+      form.computeVertexNormals()
+      formen.push(form)
     }
     teile.forEach(t=>t.dispose())
   }
-  mixer.stopAllAction();mixer.uncacheRoot(root)
+  mixer.stopAllAction()
+  mixer.uncacheRoot(root)
   return formen
 }
 
@@ -109,22 +157,62 @@ export async function ladeZombie(renderer: THREE.WebGLRenderer, abgebrochen: () 
   const [gltfResult, bResult, cResult] = ergebnisse
   if (gltfResult.status === 'rejected' || bResult.status === 'rejected' || cResult.status === 'rejected') {
     for (const r of [bResult, cResult]) if (r.status === 'fulfilled') r.value.dispose()
-    if (gltfResult.status === 'fulfilled') gltfResult.value.scene.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); const mat=o.material as THREE.MeshStandardMaterial; mat.map?.dispose(); mat.dispose() } })
+    if (gltfResult.status === 'fulfilled') gltfResult.value.scene.traverse(o => {
+      if (o instanceof THREE.Mesh) {
+        o.geometry.dispose()
+        const mat = o.material as THREE.MeshStandardMaterial
+        mat.map?.dispose()
+        mat.dispose()
+      }
+    })
     throw new Error('Zombie-Dateien nicht ladbar')
   }
   const gltf = gltfResult.value, b = bResult.value, c = cResult.value
-  const gibQuelleFrei = () => gltf.scene.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose() } })
+  const gibQuelleFrei = () => gltf.scene.traverse(o => { if (o instanceof THREE.Mesh) {
+      o.geometry.dispose();
+      (o.material as THREE.Material).dispose()
+    } })
   const quellTexturen = new Set<THREE.Texture>()
-  gltf.scene.traverse(o=>{if(o instanceof THREE.Mesh){const mat=o.material as THREE.MeshStandardMaterial;if(mat.map)quellTexturen.add(mat.map)}})
-  if(abgebrochen()){b.dispose();c.dispose();quellTexturen.forEach(t=>t.dispose());gibQuelleFrei();return null}
+  gltf.scene.traverse(o => { if (o instanceof THREE.Mesh) {
+      const mat = o.material as THREE.MeshStandardMaterial
+      if (mat.map) quellTexturen.add(mat.map)
+    }  })
+  if (abgebrochen()) {
+    b.dispose()
+    c.dispose()
+    quellTexturen.forEach(t => t.dispose())
+    gibQuelleFrei()
+    return null
+  }
   const a=[...quellTexturen][0]
-  if(!a){b.dispose();c.dispose();gibQuelleFrei();throw new Error('Zombie-Bemalung fehlt')}
-  for(const t of [a,b,c]){t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.wrapS=a.wrapS;t.wrapT=a.wrapT;t.minFilter=a.minFilter;t.magFilter=a.magFilter;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())}
+  if (!a) {
+    b.dispose()
+    c.dispose()
+    gibQuelleFrei()
+    throw new Error('Zombie-Bemalung fehlt')
+  }
+  for (const t of [a, b, c]) {
+    t.colorSpace = THREE.SRGBColorSpace
+    t.flipY = false
+    t.wrapS = a.wrapS
+    t.wrapT = a.wrapT
+    t.minFilter = a.minFilter
+    t.magFilter = a.magFilter
+    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
+  }
   const formen=backe(gltf)
-  if(abgebrochen()){formen.forEach(g=>g.dispose());b.dispose();c.dispose();quellTexturen.forEach(t=>t.dispose());gibQuelleFrei();return null}
+  if (abgebrochen()) {
+    formen.forEach(g => g.dispose())
+    b.dispose()
+    c.dispose()
+    quellTexturen.forEach(t => t.dispose())
+    gibQuelleFrei()
+    return null
+  }
   const materialien=[a,b,c].map(map=>new THREE.MeshStandardMaterial({map,roughness:0.85,metalness:0,side:THREE.FrontSide})) as ZombieBau['materialien']
   gibQuelleFrei()
-  return {formen,materialien,bemalungen:[...quellTexturen,b,c],dauer:gltf.animations[0].duration,dreiecke:(formen[0].index?.count??formen[0].attributes.position.count)/3}
+  return { formen, materialien, bemalungen: [...quellTexturen, b, c], dauer: gltf.animations[0].duration,
+    dreiecke: (formen[0].index?.count ?? formen[0].attributes.position.count) / 3  }
 }
 
 export class ZombieMasse {
@@ -132,11 +220,16 @@ export class ZombieMasse {
   private netze: THREE.InstancedMesh[][]
   private bau: ZombieBau
   constructor(bau: ZombieBau, materialien: ZombieBau['materialien'], max: number) {
-    this.bau=bau;this.gruppe.name='zombie-masse'
+    this.bau = bau
+    this.gruppe.name = 'zombie-masse'
     this.netze=materialien.map(mat=>Array.from({length:FIGUREN.PHASENGRUPPEN},(_,g)=>{
       const netz=new THREE.InstancedMesh(bau.formen[bildFuer(g,0)],mat,max)
-      netz.layers.set(1);netz.frustumCulled=false;netz.instanceMatrix.setUsage(THREE.DynamicDrawUsage);netz.count=0
-      this.gruppe.add(netz);return netz
+      netz.layers.set(1)
+      netz.frustumCulled = false
+      netz.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+      netz.count = 0
+      this.gruppe.add(netz)
+      return netz
     }))
   }
   setze(liste: ZombieEintrag[]): void {
@@ -144,12 +237,28 @@ export class ZombieMasse {
     liste.forEach((eintrag,i)=>{
       const v=eintrag.variante,g=i%FIGUREN.PHASENGRUPPEN,netz=this.netze[v]?.[g]
       if(!netz)throw new Error('Ungültige Zombie-Variante')
-      const index=zaehler[v][g]++;if(index>=netz.instanceMatrix.count)throw new Error('Zombie-Kapazität überschritten')
-      dummy.position.set(eintrag.x,0,eintrag.z);dummy.rotation.set(0,eintrag.dreh,0);dummy.scale.setScalar(eintrag.groesse);dummy.updateMatrix();netz.setMatrixAt(index,dummy.matrix)
+      const index = zaehler[v][g]++
+      if (index >= netz.instanceMatrix.count) throw new Error('Zombie-Kapazität überschritten')
+      dummy.position.set(eintrag.x, 0, eintrag.z)
+      dummy.rotation.set(0, eintrag.dreh, 0)
+      dummy.scale.setScalar(eintrag.groesse)
+      dummy.updateMatrix()
+      netz.setMatrixAt(index, dummy.matrix)
     })
-    this.netze.forEach((reihe,v)=>reihe.forEach((netz,g)=>{netz.count=zaehler[v][g];netz.instanceMatrix.needsUpdate=true}))
+    this.netze.forEach((reihe, v) => reihe.forEach((netz, g) => {
+      netz.count = zaehler[v][g]
+      netz.instanceMatrix.needsUpdate = true
+    }))
   }
   aktualisiere(zeitSekunden:number):void {this.netze.forEach(reihe=>reihe.forEach((netz,g)=>{netz.geometry=this.bau.formen[bildFuer(g,zeitSekunden)]}))}
-  gibNetzeFrei():void {this.netze.forEach(reihe=>reihe.forEach(n=>{this.gruppe.remove(n);n.dispose()}))}
-  gibFrei():void {this.gibNetzeFrei();this.bau.formen.forEach(g=>g.dispose());this.bau.materialien.forEach(m=>m.dispose());this.bau.bemalungen.forEach(t=>t.dispose())}
+  gibNetzeFrei(): void { this.netze.forEach(reihe => reihe.forEach(n => {
+      this.gruppe.remove(n)
+      n.dispose()
+    }))  }
+  gibFrei(): void {
+    this.gibNetzeFrei()
+    this.bau.formen.forEach(g => g.dispose())
+    this.bau.materialien.forEach(m => m.dispose())
+    this.bau.bemalungen.forEach(t => t.dispose())
+  }
 }

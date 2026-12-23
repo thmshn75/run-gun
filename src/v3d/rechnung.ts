@@ -2,9 +2,23 @@ import { FAHRZEUGE, FIGUREN, SPEZIAL, type Ablauf, type Level, type SpezialName 
 
 export type Ziel = 'front'
 export type BossName = 'miniBoss' | 'eliteBoss'
-export interface Trupp { ziel: Ziel; pos: number; anzahl: number; vervielfacht: boolean; k: number }
-export interface Boss { imFeld: boolean; B: number }
-export interface AktiveEinheit { einheit: SpezialName; ablauf: Ablauf; verstrichen: number; einschlaege: number }
+export interface Trupp {
+  ziel: Ziel
+  pos: number
+  anzahl: number
+  vervielfacht: boolean
+  k: number
+}
+export interface Boss {
+  imFeld: boolean
+  B: number
+}
+export interface AktiveEinheit {
+  einheit: SpezialName
+  ablauf: Ablauf
+  verstrichen: number
+  einschlaege: number
+}
 export function gesamtDauer(x: AktiveEinheit | Ablauf): number { return ('ablauf' in x ? x.ablauf : x).reduce((summe, phase) => summe + phase.dauer, 0) }
 export function restZeit(a: AktiveEinheit): number { return gesamtDauer(a) - a.verstrichen }
 export function starteEinheit(z: Zustand, einheit: SpezialName): AktiveEinheit {
@@ -13,7 +27,12 @@ export function starteEinheit(z: Zustand, einheit: SpezialName): AktiveEinheit {
   z.aktiv.push(aktiv)
   return aktiv
 }
-export function phaseBei(x: AktiveEinheit | Ablauf, verstrichen: number): { index: number; art: 'fahrt' | 'feuer' | 'schneise' | 'einschlaege'; anteil: number; lokal: number } {
+export function phaseBei(x: AktiveEinheit | Ablauf, verstrichen: number): {
+  index: number
+  art: 'fahrt' | 'feuer' | 'schneise' | 'einschlaege'
+  anteil: number
+  lokal: number
+} {
   const phasen = 'ablauf' in x ? x.ablauf : x
   let start = 0
   for (let index = 0; index < phasen.length; index++) {
@@ -30,7 +49,13 @@ export type EreignisArt = 'welle' | 'eingesammelt' | 'ausgesandt' | 'vervielfach
   'wandStufe' | 'angekommenFront' | 'saeuleTreffer' | 'einheitFrei' |
   'einheitAktiv' | 'einheitEnde' | 'spezialTreffer' | 'zombieGefallen' |
   'bossTreffer' | 'soldatGefallen' | 'sieg' | 'niederlage'
-export interface Ereignis { art: EreignisArt; menge: number; t: number; einheit?: string; boss?: BossName }
+export interface Ereignis {
+  art: EreignisArt
+  menge: number
+  t: number
+  einheit?: string
+  boss?: BossName
+}
 export interface Zustand {
   level: Level
   t: number
@@ -152,7 +177,10 @@ export function schritt(z: Zustand, eingabe: { x: number }, dt: number): Ereigni
       trupp.vervielfacht = true
       melde('vervielfacht', plus)
       const neu = Math.min(l.kMax, l.kStart + Math.floor(z.durchWand / l.wandStufe))
-      if (neu > z.kAktuell) { z.kAktuell = neu; melde('wandStufe', neu) }
+      if (neu > z.kAktuell) {
+        z.kAktuell = neu
+        melde('wandStufe', neu)
+      }
     }
     if (trupp.pos >= z.y) {
       z.F += trupp.anzahl
@@ -181,7 +209,8 @@ export function schritt(z: Zustand, eingabe: { x: number }, dt: number): Ereigni
         while (aktiv.einschlaege < phase.einschlaege && ende - start >= aktiv.einschlaege * phase.abstand - 1e-9) {
           const treffer = Math.min(phase.zombiesProEinschlag, z.Z)
           z.Z -= treffer
-          if (treffer > 0) ereignisse.push({ art: 'spezialTreffer', menge: treffer, t: z.t + Math.max(0, Math.min(dt, start + aktiv.einschlaege * phase.abstand - aktiv.verstrichen)) - 1e-10, einheit })
+          if (treffer > 0) ereignisse.push({ art: 'spezialTreffer', menge: treffer,
+            t: z.t + Math.max(0, Math.min(dt, start + aktiv.einschlaege * phase.abstand - aktiv.verstrichen)) - 1e-10, einheit })
           aktiv.einschlaege++
         }
       } else if ((phase.art === 'feuer' || phase.art === 'schneise') && wirkZeit > 0) {

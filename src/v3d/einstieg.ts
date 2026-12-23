@@ -22,7 +22,10 @@ export function pruefEinsatz(suche: string): SpezialName[] {
   if (p.get('pruefung') !== '1') return []
   const namen: SpezialName[] = []
   for (const name of (p.get('einsatz') ?? '').split(',')) {
-    if ((name === 'panzer' || name === 'haubitze' || name === 'humvee' || name === 'hubschrauber' || name === 'mecha') && !namen.includes(name)) namen.push(name)
+    if (
+      (name === 'panzer' || name === 'haubitze' || name === 'humvee' || name === 'hubschrauber' || name === 'mecha') &&
+      !namen.includes(name)
+    ) namen.push(name)
     if (namen.length === 5) break
   }
   return namen
@@ -39,8 +42,14 @@ export function eisPruefLevel(suche: string, basis: Level = LEVELS[0]): Level {
   return level
 }
 
-export interface EndeStatistik { besiegt: number; maxT: number }
-export function zaehleEnde(stat: EndeStatistik, ereignisse: readonly { art: string; menge: number }[], T: number): void {
+export interface EndeStatistik {
+  besiegt: number
+  maxT: number
+}
+export function zaehleEnde(stat: EndeStatistik, ereignisse: readonly {
+  art: string
+  menge: number
+}[], T: number): void {
   stat.besiegt += zaehleBesiegt(ereignisse)
   stat.maxT = Math.max(stat.maxT, T)
 }
@@ -58,8 +67,12 @@ export function laufLevel(n: number, test: SpezialName | null, direkt: boolean):
   return wendeArsenalAn(wendeStufenAn(basis, ladeWerkstatt().stufen, test !== null), ladeArsenal().reihenfolge)
 }
 export function zaehltFuerKonto(testFahrzeug: SpezialName | null, direkt: boolean): boolean { return !testFahrzeug && !direkt }
-export interface LaufGutschrift { gutgeschrieben: boolean; betrag: number }
-export function bucheEndeEinmal(stand: LaufGutschrift, levelNr: number, ausgang: 'sieg' | 'niederlage', besiegt: number, testFahrzeug: SpezialName | null, direkt: boolean): number {
+export interface LaufGutschrift {
+  gutgeschrieben: boolean
+  betrag: number
+}
+export function bucheEndeEinmal(stand: LaufGutschrift, levelNr: number, ausgang: 'sieg' | 'niederlage', besiegt: number, testFahrzeug: SpezialName | null,
+  direkt: boolean): number {
   if (!stand.gutgeschrieben) {
     stand.gutgeschrieben = true
     stand.betrag = zaehltFuerKonto(testFahrzeug, direkt) ? bucheMuenzen(muenzenFuerLauf(levelNr, ausgang, besiegt)) : 0
@@ -67,10 +80,14 @@ export function bucheEndeEinmal(stand: LaufGutschrift, levelNr: number, ausgang:
   return stand.betrag
 }
 export const ENDE_VERZOEGERUNG_MS = { sieg: 2500, niederlage: 2000 } as const
-export function endeTafel(ergebnis: 'sieg' | 'niederlage', t: number, saeulen: number, stat: EndeStatistik, muenzen?: number): { titel: string; zeilen: string[] } {
+export function endeTafel(ergebnis: 'sieg' | 'niederlage', t: number, saeulen: number, stat: EndeStatistik, muenzen?: number): {
+  titel: string
+  zeilen: string[]
+} {
   return {
     titel: ergebnis === 'sieg' ? 'SIEG' : 'NIEDERLAGE',
-    zeilen: [`Zeit ${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`, `Zombies besiegt ${Math.round(stat.besiegt)}`, `Säulen gebrochen ${saeulen}`, `Größte Truppe ${Math.floor(stat.maxT)}`, ...(muenzen === undefined ? [] : [`+${muenzen} Münzen`])],
+    zeilen: [`Zeit ${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`, `Zombies besiegt ${Math.round(stat.besiegt)}`,
+    `Säulen gebrochen ${saeulen}`, `Größte Truppe ${Math.floor(stat.maxT)}`, ...(muenzen === undefined ? [] : [`+${muenzen} Münzen`])],
   }
 }
 
@@ -108,7 +125,10 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
   let eisTrefferZeit: number | null = null, eisFallZeit: number | null = null
   let eisProgrammeVor = 0, eisProgrammeNach = 0, eisDiagFertig = false
   let eisTrefferMax: number | null = null
-  const eisBilder: { zeit: number; ms: number }[] = []
+  const eisBilder: {
+    zeit: number
+    ms: number
+  }[] = []
   let spielzeit = 0
   let fallRunde = -1
   let finger: FingerSteuerung | null = null
@@ -137,17 +157,31 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
     renderer.setSize(innerWidth, innerHeight, false)
     renderer.domElement.style.width = '100%'
     renderer.domElement.style.height = '100%'
-    if (welt?.nahaufnahme) { camera.aspect = innerWidth / innerHeight; camera.fov = 35; camera.position.y = 1.95; camera.position.z = Math.max(3.8, 2.9 / (2 * Math.tan(17.5 * Math.PI / 180) * camera.aspect)); camera.lookAt(0, 0.95, 0); camera.updateProjectionMatrix() }
+    if (welt?.nahaufnahme) {
+      camera.aspect = innerWidth / innerHeight
+      camera.fov = 35
+      camera.position.y = 1.95
+      camera.position.z = Math.max(3.8, 2.9 / (2 * Math.tan(17.5 * Math.PI / 180) * camera.aspect))
+      camera.lookAt(0, 0.95, 0)
+      camera.updateProjectionMatrix()
+    }
     else passeKameraAn(camera, innerWidth, innerHeight)
     if (welt?.wasser.stufe === 2) welt.wasser.wechsle(2)
   }
   const vorwaermenEffekte = () => {
     if (!renderer || !scene || !camera || !darstellung || new URLSearchParams(location.search).get('vorwaermen') === '0') return
     const { explosionen, blitze, rauch } = darstellung.einsatz
-    explosionen.vorwaermen(); blitze.vorwaermen(); rauch.vorwaermen()
+    explosionen.vorwaermen()
+    blitze.vorwaermen()
+    rauch.vorwaermen()
     welt?.eis.vorwaermen()
     try { renderer.compile(scene, camera) }
-    finally { explosionen.zuruecksetzen(); blitze.setze([], camera); rauch.zuruecksetzen(); welt?.eis.nachVorwaermen() }
+    finally {
+      explosionen.zuruecksetzen()
+      blitze.setze([], camera)
+      rauch.zuruecksetzen()
+      welt?.eis.nachVorwaermen()
+    }
   }
   const sichtbar = () => {
     if (!renderer || beendet) return
@@ -182,15 +216,20 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
         darstellung?.setzeBild(bildZaehler)
         const ereignisse = lauf.schritt(sek, finger?.ziel ?? null)
         if (eisansicht === 'normal' && new URLSearchParams(location.search).get('pruefung') === '1') {
-          if (eisTrefferZeit === null && ereignisse.some(e => e.art === 'saeuleTreffer')) { eisTrefferZeit = jetzt; eisProgrammeVor = renderer.info.programs?.length ?? 0 }
+          if (eisTrefferZeit === null && ereignisse.some(e => e.art === 'saeuleTreffer')) {
+            eisTrefferZeit = jetzt
+            eisProgrammeVor = renderer.info.programs?.length ?? 0
+          }
           if (eisFallZeit === null && ereignisse.some(e => e.art === 'einheitFrei')) eisFallZeit = jetzt
         }
-        ui.zahlen.textContent = statusZeile(levelNr, lauf.zustand.t, lauf.zustand.T, lauf.zustand.F, lauf.zustand.gestarteteWellen, lauf.zustand.level.wellen.length)
+        ui.zahlen.textContent = statusZeile(levelNr, lauf.zustand.t, lauf.zustand.T, lauf.zustand.F, lauf.zustand.gestarteteWellen,
+          lauf.zustand.level.wellen.length)
         zaehleEnde(endeStat, ereignisse, lauf.zustand.T)
         if (ereignisse.some(e=>e.art==='sieg'||e.art==='niederlage')) {
           bucheEndeEinmal(laufGutschrift, levelNr, lauf.zustand.ergebnis as 'sieg' | 'niederlage', endeStat.besiegt, testFahrzeug, direkt)
           if (pruefDiagnose) pruefEnde = jetzt
-          finger?.gibFrei(); finger=null
+          finger?.gibFrei()
+          finger = null
           endeAnzeigeUm = jetzt + ENDE_VERZOEGERUNG_MS[lauf.zustand.ergebnis === 'sieg' ? 'sieg' : 'niederlage']
         }
         if (endeAnzeigeUm !== null && jetzt >= endeAnzeigeUm && lauf.zustand.ergebnis !== 'laeuft') {
@@ -207,29 +246,55 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
           ui.endeText.replaceChildren()
           const titel = document.createElement('div')
           titel.textContent = tafel.titel
-          Object.assign(titel.style, { fontSize: '40px', fontWeight: '900', letterSpacing: '2px', marginBottom: '10px', color: lauf.zustand.ergebnis === 'sieg' ? '#ffd34d' : '#ff5a4d', textShadow: '0 2px 6px black' })
-          ui.endeText.append(titel, ...tafel.zeilen.map(z => { const d = document.createElement('div'); d.textContent = z; d.style.fontSize = '16px'; d.style.margin = '3px 0'; return d }))
+          Object.assign(titel.style, { fontSize: '40px', fontWeight: '900', letterSpacing: '2px', marginBottom: '10px',
+            color: lauf.zustand.ergebnis === 'sieg' ? '#ffd34d' : '#ff5a4d', textShadow: '0 2px 6px black' })
+          ui.endeText.append(titel, ...tafel.zeilen.map(z => {
+            const d = document.createElement('div')
+            d.textContent = z
+            d.style.fontSize = '16px'
+            d.style.margin = '3px 0'
+            return d
+          }))
           ui.ende.style.display='block'
-          ui.nochmal.disabled=true;ui.endeZurueck.disabled=true;ui.weiter.disabled=true
-          endeTimer=setTimeout(()=>{ui.nochmal.disabled=false;ui.endeZurueck.disabled=false;ui.weiter.disabled=false},700)
+          ui.nochmal.disabled = true
+          ui.endeZurueck.disabled = true
+          ui.weiter.disabled = true
+          endeTimer = setTimeout(() => {
+            ui.nochmal.disabled = false
+            ui.endeZurueck.disabled = false
+            ui.weiter.disabled = false
+          }, 700)
         }
       }
     }
-    if (welt?.nahaufnahme && !welt.soldatNahaufnahme && !pausiert) welt.zombieMasse.setze([-0.85, 0, 0.85].map((x, i) => ({ x, z: 0, dreh: spielzeit * Math.PI / 4, variante: i, groesse: 1 })))
+    if (welt?.nahaufnahme && !welt.soldatNahaufnahme && !pausiert) welt.zombieMasse.setze([-0.85, 0, 0.85].map((x, i) => ({ x, z: 0,
+      dreh: spielzeit * Math.PI / 4, variante: i, groesse: 1 })))
     if (welt?.soldatNahaufnahme && !pausiert) {
       const runde=Math.floor(spielzeit/3)
-      if(runde!==fallRunde){welt.truppe.setze([]);fallRunde=runde}
+      if (runde !== fallRunde) {
+        welt.truppe.setze([])
+        fallRunde = runde
+      }
       welt.truppe.setze([-1.5,-.5,.5,1.5].map((x,i)=>({x,z:0,dreh:spielzeit*Math.PI/4,bewegung:(['laufen','stehen','schiessen','fallen'] as const)[i]})))
     }
     if (welt && eisansicht !== 'normal') {
-      if (eisansicht === 'ohneeis') { welt.miniaturen.forEach(m => { (m.userData.huelle as Drei.Group).visible = false }); welt.eis.auflage.visible = false; welt.eis.splitter.visible = false }
-      if (eisansicht === 'ohnefahrzeug') welt.miniaturen.forEach(m => m.traverse(o => { if (o instanceof Drei.Mesh && o.name !== 'eishuelle-teil') o.visible = false }))
+      if (eisansicht === 'ohneeis') {
+        welt.miniaturen.forEach(m => { (m.userData.huelle as Drei.Group).visible = false })
+        welt.eis.auflage.visible = false
+        welt.eis.splitter.visible = false
+      }
+      if (eisansicht === 'ohnefahrzeug') welt.miniaturen.forEach(m => m.traverse(o => {
+        if (o instanceof Drei.Mesh && o.name !== 'eishuelle-teil') o.visible = false
+      }))
       if (eisansicht === 'maske') {
         maskenMaterial ??= new Drei.MeshBasicMaterial({ color: '#ffffff', depthWrite: true })
         scene.background = new Drei.Color('#000000')
         scene.traverse(o => {
           if (o instanceof Drei.Mesh || o instanceof Drei.Sprite) {
-            if (o.name === 'eishuelle-teil') { o.visible = true; (o as Drei.Mesh).material = maskenMaterial! }
+            if (o.name === 'eishuelle-teil') {
+              o.visible = true;
+              (o as Drei.Mesh).material = maskenMaterial!
+            }
             else o.visible = false
           }
         })
@@ -246,8 +311,14 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
       if (eisTrefferMax === null && jetzt - eisTrefferZeit >= 500) eisTrefferMax = max(eisTrefferZeit)
       if (eisFallZeit !== null && jetzt - eisFallZeit >= 300) eisProgrammeNach = renderer.info.programs?.length ?? 0
       if (eisFallZeit !== null && jetzt - eisFallZeit >= 500) {
-        speichereLetzteMessung(`Eis: erstes Trefferbild ±0,5 s ${(eisTrefferMax ?? max(eisTrefferZeit)).toFixed(1)} ms · erstes Zerspringen ±0,5 s ${max(eisFallZeit).toFixed(1)} ms · Programme ${eisProgrammeVor} vor Treffer / ${eisProgrammeNach} nach Zerspringen · Vorwärmen ${new URLSearchParams(location.search).get('vorwaermen') === '0' ? 'aus' : 'an'}`)
-        aktualisiereLetzteMessung(ui.info); eisDiagFertig = true
+        speichereLetzteMessung(
+          `Eis: erstes Trefferbild ±0,5 s ${(eisTrefferMax ?? max(eisTrefferZeit)).toFixed(1)} ms` +
+          ` · erstes Zerspringen ±0,5 s ${max(eisFallZeit).toFixed(1)} ms` +
+          ` · Programme ${eisProgrammeVor} vor Treffer / ${eisProgrammeNach} nach Zerspringen` +
+          ` · Vorwärmen ${new URLSearchParams(location.search).get('vorwaermen') === '0' ? 'aus' : 'an'}`
+        )
+        aktualisiereLetzteMessung(ui.info)
+        eisDiagFertig = true
       }
     }
     if (pruefDiagnose && darstellung) {
@@ -255,12 +326,18 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
       if (pruefEnde !== null && !pruefAngezeigt && jetzt - pruefEnde >= 1000) {
         pruefAngezeigt = true
         zeigeMessErgebnis(ui.ergebnisse, pruefDiagnose.text(), offen => {
-          ergebnisOffen = offen; finger?.verwerfe(); letzterFrame = 0
+          ergebnisOffen = offen
+          finger?.verwerfe()
+          letzterFrame = 0
           if (offen) aktualisiereLetzteMessung(ui.info)
         })
       }
     }
-    if (testAusstehend && lauf && testFahrzeug) { starteEinheit(lauf.zustand, testFahrzeug); lauf.protokollNeuBasieren(); testAusstehend = false }
+    if (testAusstehend && lauf && testFahrzeug) {
+      starteEinheit(lauf.zustand, testFahrzeug)
+      lauf.protokollNeuBasieren()
+      testAusstehend = false
+    }
     if (pruefEinsatzAusstehend && lauf && ui.ergebnisse.style.display === 'none') {
       if (startePruefEinsatz(lauf.zustand, location.search, false)) {
         lauf.protokollNeuBasieren()
@@ -278,11 +355,17 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
       bricheAb(undefined, false)
       if (endeTimer) clearTimeout(endeTimer)
       if (offlineTimer) clearTimeout(offlineTimer)
-      finger?.gibFrei(); finger=null
-      lauf?.gibLaufFrei(); lauf=null
+      finger?.gibFrei()
+      finger = null
+      lauf?.gibLaufFrei()
+      lauf = null
       renderer?.setAnimationLoop(null)
-      if (welt) { gibSzeneFrei(welt); welt = null }
-      maskenMaterial?.dispose(); maskenMaterial = null
+      if (welt) {
+        gibSzeneFrei(welt)
+        welt = null
+      }
+      maskenMaterial?.dispose()
+      maskenMaterial = null
       if (renderer) renderer.domElement.style.display = 'none'
       versteckeOberflaeche()
       window.removeEventListener('resize', groesse)
@@ -306,7 +389,10 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
     game.loop.sleep()
     canvas.style.visibility = 'hidden'
     renderer = holeRenderer()
-    ui = zeigeOberflaeche(() => { if (direkt || ui.lobby.style.display === 'block' || !welt || welt.nahaufnahme) verlasse(); else zeigeLobby() }, () => {
+    ui = zeigeOberflaeche(() => {
+      if (direkt || ui.lobby.style.display === 'block' || !welt || welt.nahaufnahme) verlasse()
+      else zeigeLobby()
+    }, () => {
       ui.lobby.style.display = 'none'
       if (welt && renderer) {
         ui.ergebnisse.style.bottom = 'calc(env(safe-area-inset-bottom) + 8px)'
@@ -317,26 +403,68 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
           if (offen) aktualisiereLetzteMessung(ui.info)
         })
       }
-    }, ladeFortschritt().hoechstesLevel, () => finger?.aktiv ?? false, () => { infoOffen=true;finger?.verwerfe();letzterFrame=0 }, () => { infoOffen=false;letzterFrame=0 })
+    }, ladeFortschritt().hoechstesLevel, () => finger?.aktiv ?? false, () => {
+      infoOffen = true
+      finger?.verwerfe()
+      letzterFrame = 0
+    }, () => {
+      infoOffen = false
+      letzterFrame = 0
+    })
     const starteLauf = (n: number, test: SpezialName | null) => {
       if(!welt||!renderer||!camera)return
-      lauf?.gibLaufFrei();finger?.gibFrei()
-      levelNr=n;testFahrzeug=test;testAusstehend=test!==null
-      ui.lobby.style.display='none';ui.werkstatt.style.display='none';ui.arsenal.style.display='none';ui.ende.style.display='none'
+      lauf?.gibLaufFrei()
+      finger?.gibFrei()
+      levelNr = n
+      testFahrzeug = test
+      testAusstehend = test !== null
+      ui.lobby.style.display = 'none'
+      ui.werkstatt.style.display = 'none'
+      ui.arsenal.style.display = 'none'
+      ui.ende.style.display = 'none'
       ui.levelText.textContent=test?`Testgelände · ${test.toLocaleUpperCase('de-DE')}`:`Level ${n}`
-      pruefDiagnose=pruefDiagnose?new PruefDiagnose(new URLSearchParams(location.search).get('vorwaermen')!=='0'):null;pruefEnde=null;pruefAngezeigt=false
+      pruefDiagnose = pruefDiagnose ? new PruefDiagnose(new URLSearchParams(location.search).get('vorwaermen') !== '0') : null
+      pruefEnde = null
+      pruefAngezeigt = false
       const level = eisPruefLevel(location.search, laufLevel(n, test, direkt))
       darstellung=new WeltDarstellung(welt,12345,pruefDiagnose??undefined,level)
       lauf=new SpielLauf(level,Date.now(),darstellung)
-      vorwaermenEffekte();pruefEinsatzAusstehend=pruefEinsatz(location.search).length>0
+      vorwaermenEffekte()
+      pruefEinsatzAusstehend = pruefEinsatz(location.search).length > 0
       finger=new FingerSteuerung(renderer.domElement,camera)
-      endeStat={besiegt:0,maxT:0};laufGutschrift={gutgeschrieben:false,betrag:0};endeAnzeigeUm=null;letzterFrame=0;bildZaehler=0;eisTrefferZeit=eisFallZeit=eisTrefferMax=null;eisDiagFertig=false;eisBilder.length=0
+      endeStat = { besiegt: 0, maxT: 0 }
+      laufGutschrift = { gutgeschrieben: false, betrag: 0 }
+      endeAnzeigeUm = null
+      letzterFrame = 0
+      bildZaehler = 0
+      eisTrefferZeit = eisFallZeit = eisTrefferMax = null
+      eisDiagFertig = false
+      eisBilder.length = 0
     }
     const zeigeLobby = () => {
       if(!welt)return
-      lauf?.gibLaufFrei();lauf=null;finger?.gibFrei();finger=null;testFahrzeug=null;testAusstehend=false
-      ui.ende.style.display='none';ui.werkstatt.style.display='none';ui.arsenal.style.display='none';endeAnzeigeUm=null;ui.zahlen.textContent='';ui.levelText.textContent=''
-      fuelleLobby(ui.lobby,{hoechstes:Math.min(LEVELS.length,ladeFortschritt().hoechstesLevel),levelAnzahl:LEVELS.length,beste:ladeBestlaeufe(),fahrzeuge:TEST_FAHRZEUGE,muenzen:ladeWerkstatt().muenzen},n=>starteLauf(n,null),f=>starteLauf(1,f as SpezialName),()=>{ ui.lobby.style.display='none'; fuelleWerkstatt(ui.werkstatt, zeigeLobby); ui.werkstatt.style.display='block' },()=>{ ui.lobby.style.display='none'; fuelleArsenal(ui.arsenal, zeigeLobby); ui.arsenal.style.display='block' })
+      lauf?.gibLaufFrei()
+      lauf = null
+      finger?.gibFrei()
+      finger = null
+      testFahrzeug = null
+      testAusstehend = false
+      ui.ende.style.display = 'none'
+      ui.werkstatt.style.display = 'none'
+      ui.arsenal.style.display = 'none'
+      endeAnzeigeUm = null
+      ui.zahlen.textContent = ''
+      ui.levelText.textContent = ''
+      fuelleLobby(ui.lobby, { hoechstes: Math.min(LEVELS.length, ladeFortschritt().hoechstesLevel), levelAnzahl: LEVELS.length, beste: ladeBestlaeufe(),
+        fahrzeuge: TEST_FAHRZEUGE, muenzen: ladeWerkstatt().muenzen }, n => starteLauf(n, null), f => starteLauf(1, f as SpezialName), () => {
+        ui.lobby.style.display = 'none'
+        fuelleWerkstatt(ui.werkstatt, zeigeLobby)
+        ui.werkstatt.style.display = 'block'
+      }, () => {
+        ui.lobby.style.display = 'none'
+        fuelleArsenal(ui.arsenal, zeigeLobby)
+        ui.arsenal.style.display = 'block'
+      })
       ui.lobby.style.display='block'
     }
     ui.nochmal.addEventListener('click',()=>starteLauf(levelNr,testFahrzeug))
@@ -347,7 +475,10 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
     ui.ergebnisse.textContent = 'Lädt …'
     welt = await baueSzene(renderer, leseWasserStufe(location.search), () => beendet, hinweis => verlasse(hinweis))
     if (beendet) return
-    if (!welt) { verlasse(DATEIEN_FEHLER); return }
+    if (!welt) {
+      verlasse(DATEIEN_FEHLER)
+      return
+    }
     scene = welt.scene
     camera = welt.camera
     if (!welt.nahaufnahme) {
@@ -358,11 +489,14 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
     vorwaermenEffekte()
     ui.messen.disabled = false
     ui.ergebnisse.style.display = 'none'
-    if(new URLSearchParams(location.search).get('pruefung')==='soldat'){
-      ui.ergebnisse.style.display='block'
-      const pruefung=welt.soldatBau.pruefung
-      const blick=['laufen','stehen','schiessen'].every(name=>Number(pruefung[`${name}MuendungVorBrustM`])>=.3&&Number(pruefung[`${name}GesichtVorKopfM`])>0)
-      ui.ergebnisse.textContent=`Backen Soldat: ${welt.soldatBau.backzeitMs.toFixed(1)} ms\nBlick: −z ${blick?'✓':'✗'}\n${Object.entries(pruefung).map(([k,v])=>`${k}: ${Array.isArray(v)?v.join(', '):Number(v).toFixed(2)}`).join('\n')}`
+    if (new URLSearchParams(location.search).get('pruefung') === 'soldat') {
+      ui.ergebnisse.style.display = 'block'
+      const pruefung = welt.soldatBau.pruefung
+      const blick = ['laufen', 'stehen', 'schiessen'].every(name =>
+        Number(pruefung[`${name}MuendungVorBrustM`]) >= .3 && Number(pruefung[`${name}GesichtVorKopfM`]) > 0
+      )
+      ui.ergebnisse.textContent = `Backen Soldat: ${welt.soldatBau.backzeitMs.toFixed(1)} ms\nBlick: −z ${blick ? '✓' : '✗'}\n` +
+        Object.entries(pruefung).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : Number(v).toFixed(2)}`).join('\n')
     }
     if (!dauerhaftAngefragt && navigator.storage?.persist && !pruefEinsatzAusstehend) {
       dauerhaftAngefragt = true

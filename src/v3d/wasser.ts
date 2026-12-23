@@ -37,7 +37,8 @@ export interface WasserHalter {
 
 function himmel(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
-  canvas.width = 256; canvas.height = 128
+  canvas.width = 256
+  canvas.height = 128
   const ctx = canvas.getContext('2d')!
   const verlauf = ctx.createLinearGradient(0, 0, 0, 128)
   for (const [position, farbe] of HIMMEL_FARBEN) verlauf.addColorStop(position, farbe)
@@ -84,8 +85,14 @@ export function baueWasser(scene: THREE.Scene, renderer: THREE.WebGLRenderer, no
           material.envMapIntensity = WASSER_STUFE_1.umgebungsStaerke
           const quelle = himmel()
           const generator = new THREE.PMREMGenerator(renderer)
-          try { pmremZiel = generator.fromEquirectangular(quelle); material.envMap = pmremZiel.texture }
-          finally { generator.dispose(); quelle.dispose() }
+          try {
+            pmremZiel = generator.fromEquirectangular(quelle)
+            material.envMap = pmremZiel.texture
+          }
+          finally {
+            generator.dispose()
+            quelle.dispose()
+          }
         }
         mesh = new THREE.Mesh(geo, material)
       }
@@ -103,10 +110,14 @@ export function baueWasser(scene: THREE.Scene, renderer: THREE.WebGLRenderer, no
       if (mesh) {
         scene.remove(mesh)
         if (mesh instanceof Water) mesh.dispose()
-        else { mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose() }
+        else {
+          mesh.geometry.dispose();
+          (mesh.material as THREE.Material).dispose()
+        }
         mesh = null
       }
-      pmremZiel?.dispose(); pmremZiel = null
+      pmremZiel?.dispose()
+      pmremZiel = null
       spiegelZiel = null
       normalen.offset.set(0, 0)
     },

@@ -3,7 +3,9 @@ import text from '../../docs/lizenzen.md?raw'
 const SCHLUESSEL = 'rg3d-letzte-messung'
 
 export function speichereLetzteMessung(ergebnis: string): void {
-  try { localStorage.setItem(SCHLUESSEL, JSON.stringify({ zeit: new Date().toLocaleString('de-AT'), ergebnis })) } catch { /* privater Speicher kann gesperrt sein */ }
+  try {
+    localStorage.setItem(SCHLUESSEL, JSON.stringify({ zeit: new Date().toLocaleString('de-AT'), ergebnis }))
+  } catch { /* privater Speicher kann gesperrt sein */ }
 }
 
 export function ladeLetzteMessung(): string | null {
@@ -11,7 +13,8 @@ export function ladeLetzteMessung(): string | null {
     const roh = localStorage.getItem(SCHLUESSEL)
     if (!roh) return null
     const wert: unknown = JSON.parse(roh)
-    if (!wert || typeof wert !== 'object' || !('zeit' in wert) || !('ergebnis' in wert) || typeof wert.zeit !== 'string' || typeof wert.ergebnis !== 'string') return null
+    if (!wert || typeof wert !== 'object' || !('zeit' in wert) || !('ergebnis' in wert) || typeof wert.zeit !== 'string'
+      || typeof wert.ergebnis !== 'string') return null
     return `${wert.zeit}\n\n${wert.ergebnis}`
   } catch { return null }
 }
@@ -40,13 +43,21 @@ export function aktualisiereLetzteMessung(tafel: HTMLElement): void {
   tafel.insertBefore(knopf, tafel.children[2] ?? null)
 }
 
-export function baueInfo(beiSchliessen?: () => void): { tafel: HTMLElement; messen: HTMLButtonElement } {
+export function baueInfo(beiSchliessen?: () => void): {
+  tafel: HTMLElement
+  messen: HTMLButtonElement
+} {
   const tafel = document.createElement('section')
-  Object.assign(tafel.style, { display: 'none', position: 'absolute', inset: 'calc(env(safe-area-inset-top) + 56px) 12px calc(env(safe-area-inset-bottom) + 70px)', padding: '16px', overflowY: 'auto', touchAction: 'pan-y', overscrollBehavior: 'contain', background: '#172231', color: 'white', borderRadius: '12px', whiteSpace: 'pre-wrap' })
+  Object.assign(tafel.style, { display: 'none', position: 'absolute',
+    inset: 'calc(env(safe-area-inset-top) + 56px) 12px calc(env(safe-area-inset-bottom) + 70px)', padding: '16px', overflowY: 'auto', touchAction: 'pan-y',
+    overscrollBehavior: 'contain', background: '#172231', color: 'white', borderRadius: '12px', whiteSpace: 'pre-wrap' })
   const schliessen = document.createElement('button')
   schliessen.textContent = 'SCHLIESSEN'
   Object.assign(schliessen.style, { minWidth: '44px', minHeight: '44px', touchAction: 'manipulation' })
-  schliessen.addEventListener('click', () => { tafel.style.display = 'none'; beiSchliessen?.() })
+  schliessen.addEventListener('click', () => {
+    tafel.style.display = 'none'
+    beiSchliessen?.()
+  })
   tafel.appendChild(schliessen)
   const messen = document.createElement('button')
   messen.textContent = 'Leistung messen'

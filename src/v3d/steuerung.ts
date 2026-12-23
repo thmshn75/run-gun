@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import { STEUERUNG } from './balance3d'
 
-export function fingerWeltX(clientX: number, clientY: number, rect: Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>, camera: THREE.PerspectiveCamera): number {
+export function fingerWeltX(clientX: number, clientY: number, rect: Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>,
+  camera: THREE.PerspectiveCamera): number {
   const links = rect.left + STEUERUNG.RANDRESERVE_PT
   const rechts = rect.left + rect.width - STEUERUNG.RANDRESERVE_PT
   const x = Math.max(links, Math.min(rechts, clientX))
@@ -35,7 +36,8 @@ export class FingerSteuerung {
   private canvas: HTMLCanvasElement
   private camera: THREE.PerspectiveCamera
   constructor(canvas: HTMLCanvasElement, camera: THREE.PerspectiveCamera) {
-    this.canvas=canvas; this.camera=camera
+    this.canvas = canvas
+    this.camera = camera
     canvas.addEventListener('pointerdown', this.down)
     canvas.addEventListener('pointermove', this.move)
     canvas.addEventListener('pointerup', this.weg)
@@ -48,11 +50,40 @@ export class FingerSteuerung {
     document.addEventListener('visibilitychange', this.sichtbar)
   }
   get aktiv(): boolean { return this.id !== null }
-  private down = (e: PointerEvent) => { const alt = this.id; this.id = e.pointerId; if (alt !== null && alt !== e.pointerId && this.canvas.hasPointerCapture(alt)) this.canvas.releasePointerCapture(alt); this.canvas.setPointerCapture(e.pointerId); this.move(e) }
-  private move = (e: PointerEvent) => { if (e.pointerId === this.id) this.ziel = fingerWeltX(e.clientX, e.clientY, this.canvas.getBoundingClientRect(), this.camera) }
+  private down = (e: PointerEvent) => {
+    const alt = this.id
+    this.id = e.pointerId
+    if (alt !== null && alt !== e.pointerId && this.canvas.hasPointerCapture(alt)) this.canvas.releasePointerCapture(alt)
+    this.canvas.setPointerCapture(e.pointerId)
+    this.move(e)
+  }
+  private move = (e: PointerEvent) => {
+    if (e.pointerId === this.id) this.ziel = fingerWeltX(e.clientX, e.clientY, this.canvas.getBoundingClientRect(), this.camera)
+  }
   private weg = (e: PointerEvent) => { if (e.pointerId === this.id) this.verwerfe() }
-  private captureVerloren = (e: PointerEvent) => { if (e.pointerId === this.id) { try { this.canvas.setPointerCapture(e.pointerId) } catch { /* Pointer kann inzwischen beendet sein; der nächste down übernimmt. */ } } }
+  private captureVerloren = (e: PointerEvent) => {
+    if (e.pointerId === this.id) {
+      try { this.canvas.setPointerCapture(e.pointerId) } catch { /* Pointer kann inzwischen beendet sein; der nächste down übernimmt. */ }
+    }
+  }
   private sichtbar = () => { if (document.hidden) this.verwerfe() }
-  verwerfe = () => { const alt = this.id; this.id = null; this.ziel = null; if (alt !== null && this.canvas.hasPointerCapture(alt)) this.canvas.releasePointerCapture(alt) }
-  gibFrei(): void { this.verwerfe(); this.canvas.removeEventListener('pointerdown', this.down); this.canvas.removeEventListener('pointermove', this.move); this.canvas.removeEventListener('pointerup', this.weg); this.canvas.removeEventListener('pointercancel', this.weg); this.canvas.removeEventListener('lostpointercapture', this.captureVerloren); window.removeEventListener('pointermove', this.move); window.removeEventListener('pointerup', this.weg); window.removeEventListener('pointercancel', this.weg); window.removeEventListener('blur', this.verwerfe); document.removeEventListener('visibilitychange', this.sichtbar) }
+  verwerfe = () => {
+    const alt = this.id
+    this.id = null
+    this.ziel = null
+    if (alt !== null && this.canvas.hasPointerCapture(alt)) this.canvas.releasePointerCapture(alt)
+  }
+  gibFrei(): void {
+    this.verwerfe()
+    this.canvas.removeEventListener('pointerdown', this.down)
+    this.canvas.removeEventListener('pointermove', this.move)
+    this.canvas.removeEventListener('pointerup', this.weg)
+    this.canvas.removeEventListener('pointercancel', this.weg)
+    this.canvas.removeEventListener('lostpointercapture', this.captureVerloren)
+    window.removeEventListener('pointermove', this.move)
+    window.removeEventListener('pointerup', this.weg)
+    window.removeEventListener('pointercancel', this.weg)
+    window.removeEventListener('blur', this.verwerfe)
+    document.removeEventListener('visibilitychange', this.sichtbar)
+  }
 }

@@ -62,7 +62,8 @@ export class DauertestFahrzeuge {
   constructor(welt: Welt) {
     this.einsatz = new Einsatzbilder(welt)
     this.zustand = neuerLauf(LEVELS[0], 1)
-    this.zustand.y = 15; this.zustand.Z = 600
+    this.zustand.y = 15
+    this.zustand.Z = 600
     for (const name of ['humvee', 'hubschrauber'] as const) {
       const a = starteEinheit(this.zustand, name)
       a.verstrichen = SPEZIAL[name].ablauf[0].dauer
@@ -84,7 +85,11 @@ export class DauertestFahrzeuge {
     this.einsatz.nimmTreffer()
   }
   nachlauf(dt: number): void { if (!this.frei) this.einsatz.nachlauf(dt) }
-  gibFrei(): void { if (this.frei) return; this.frei = true; this.einsatz.gibFrei() }
+  gibFrei(): void {
+    if (this.frei) return
+    this.frei = true
+    this.einsatz.gibFrei()
+  }
 }
 
 export function zeigeMessErgebnis(anzeige: HTMLElement, ergebnis: string, beiErgebnis: (offen: boolean) => void): void {
@@ -129,10 +134,12 @@ export class MessBotSteuerung {
 }
 
 function starteBot(l: Lauf): void {
-  l.fahrzeugTest?.gibFrei(); l.fahrzeugTest = null
+  l.fahrzeugTest?.gibFrei()
+  l.fahrzeugTest = null
   l.vollast.gruppe.visible = false
   l.soldaten.gruppe.visible = false
-  for (const gruppe of [l.welt.truppe.gruppe, l.welt.laufTrupp.gruppe, l.welt.front.gruppe, l.welt.zombieMasse.gruppe, l.welt.wand.parent]) if (gruppe) gruppe.visible = true
+  for (const gruppe of [l.welt.truppe.gruppe, l.welt.laufTrupp.gruppe, l.welt.front.gruppe, l.welt.zombieMasse.gruppe,
+  l.welt.wand.parent]) if (gruppe) gruppe.visible = true
   l.botSteuerung = new MessBotSteuerung()
   l.bot = new SpielLauf(LEVELS[0], 12345, new WeltDarstellung(l.welt))
 }
@@ -163,7 +170,10 @@ function groessen(l: Lauf) {
   if (l.welt.wasser.pmremZiel) texturen.delete(l.welt.wasser.pmremZiel.texture)
   if (l.welt.wasser.spiegelZiel) texturen.delete(l.welt.wasser.spiegelZiel.texture)
   const bilder: Bildgroesse[] = [...texturen].map(t => {
-    const bild = t.image as { width?: number; height?: number } | undefined
+    const bild = t.image as {
+      width?: number
+      height?: number
+    } | undefined
     return { width: bild?.width || 0, height: bild?.height || 0 }
   })
   const renderflaechen = [l.renderer.domElement, l.game.canvas].map(c => ({ width: c.width, height: c.height }))
@@ -177,7 +187,8 @@ function groessen(l: Lauf) {
   return { ...grund, zusatz, gesamt: grund.bemalungen + zusatz + l.welt.eis.huellBytes / 1048576 }
 }
 
-export function starteMessung(welt: Welt, renderer: THREE.WebGLRenderer, game: Phaser.Game, anzeige: HTMLElement, knopf: HTMLButtonElement, beiErgebnis: (offen: boolean) => void = () => {}): void {
+export function starteMessung(welt: Welt, renderer: THREE.WebGLRenderer, game: Phaser.Game, anzeige: HTMLElement, knopf: HTMLButtonElement,
+  beiErgebnis: (offen: boolean) => void = () => { }): void {
   if (lauf) return
   beiErgebnis(false)
   const vollast = new ZombieMasse(welt.zombieBau, welt.zombieBau.materialien, FIGUREN.ZOMBIES_SICHTBAR_MAX)
@@ -192,9 +203,11 @@ export function starteMessung(welt: Welt, renderer: THREE.WebGLRenderer, game: P
   welt.laufGruppen.forEach(obj => { obj.visible = false })
   const original = welt.wasser.stufe
   const bossSichtbar:[boolean,boolean]=[welt.miniboss.objekt.visible,welt.eliteboss.objekt.visible]
-  welt.miniboss.objekt.visible=false;welt.eliteboss.objekt.visible=false
+  welt.miniboss.objekt.visible = false
+  welt.eliteboss.objekt.visible = false
   welt.wasser.wechsle(1)
-  lauf = { welt, renderer, game, anzeige, knopf, original, stufe: 0, phase: 'warm', zeit: 0, bilder: [], ergebnisse: [], schwarz: null, messpunktZ, vollast, soldaten, sichtbarkeiten,bossSichtbar,bot:null,fahrzeugTest:null,botSteuerung:new MessBotSteuerung(),maxDrawCalls:0,beiErgebnis }
+  lauf = { welt, renderer, game, anzeige, knopf, original, stufe: 0, phase: 'warm', zeit: 0, bilder: [], ergebnisse: [], schwarz: null, messpunktZ, vollast,
+    soldaten, sichtbarkeiten, bossSichtbar, bot: null, fahrzeugTest: null, botSteuerung: new MessBotSteuerung(), maxDrawCalls: 0, beiErgebnis }
   knopf.disabled = true
   bereiteMessAnzeige(anzeige)
 }
@@ -226,14 +239,26 @@ export function messBild(dt: number, jetzt: number): void {
   const dauer = l.phase === 'warm' ? 5000 : l.phase === 'umbau' ? 2000 : MESSSTUFEN[l.stufe].dauer
   if (l.zeit < dauer) return
   if (l.phase === 'warm' || l.phase === 'umbau') {
-    l.phase = 'messen'; l.zeit = 0; l.bilder = []; l.schwarz = null
+    l.phase = 'messen'
+    l.zeit = 0
+    l.bilder = []
+    l.schwarz = null
     if (MESSSTUFEN[l.stufe].name === 'Lauf (Bot)') starteBot(l)
     l.anzeige.textContent = `${l.ergebnisse.join('\n\n')}\n${MESSSTUFEN[l.stufe].name} · ${dauer===5000?30:MESSSTUFEN[l.stufe].dauer/1000} s`
     return
   }
   const a = auswerten(l.bilder)
   const mb = groessen(l)
-  l.ergebnisse.push(`${MESSSTUFEN[l.stufe].name}: ${a.fps?.toFixed(1) ?? '–'} fps · langsamste 5 % ${a.p95?.toFixed(1) ?? '–'} ms · Schwarz ${l.schwarz === null ? '–' : `${l.schwarz.toFixed(1)} %`} · >250 ms: ${a.verworfen}\nBacken Soldat: ${l.welt.soldatBau.backzeitMs.toFixed(1)} ms · Bemalungen inkl. Bosse/Mecha ${mb.bemalungen.toFixed(2)} MB · Wasserpuffer ${mb.zusatz.toFixed(2)} MB · Renderflächen ${mb.renderflaechen.toFixed(2)} MB · Phaser-Rest ${mb.phaserRest.toFixed(2)} MB · Speicherplan ${mb.gesamt.toFixed(2)} MB · Eisbild/Riss/Splitter/Hüllen ${eisSpeicherMB(l.welt.eis.huellBytes).toFixed(2)} MB · Hüllen-Dreiecke ${l.welt.eis.huellDreiecke} · Geometrien ${l.renderer.info.memory.geometries} · Texturen ${l.renderer.info.memory.textures}${l.bot ? `\nProtokoll: ${l.bot.protokollFehler ?? `ok (nach ${l.bot.zustand.t.toFixed(1)} s)`} · Draw Calls (max): ${l.maxDrawCalls}` : ''}\n${urteil(a, l.schwarz, mb.gesamt)}`)
+  l.ergebnisse.push(
+    `${MESSSTUFEN[l.stufe].name}: ${a.fps?.toFixed(1) ?? '–'} fps · langsamste 5 % ${a.p95?.toFixed(1) ?? '–'} ms` +
+    ` · Schwarz ${l.schwarz === null ? '–' : `${l.schwarz.toFixed(1)} %`} · >250 ms: ${a.verworfen}\n` +
+    `Backen Soldat: ${l.welt.soldatBau.backzeitMs.toFixed(1)} ms · Bemalungen inkl. Bosse/Mecha ${mb.bemalungen.toFixed(2)} MB` +
+    ` · Wasserpuffer ${mb.zusatz.toFixed(2)} MB · Renderflächen ${mb.renderflaechen.toFixed(2)} MB · Phaser-Rest ${mb.phaserRest.toFixed(2)} MB` +
+    ` · Speicherplan ${mb.gesamt.toFixed(2)} MB · Eisbild/Riss/Splitter/Hüllen ${eisSpeicherMB(l.welt.eis.huellBytes).toFixed(2)} MB` +
+    ` · Hüllen-Dreiecke ${l.welt.eis.huellDreiecke} · Geometrien ${l.renderer.info.memory.geometries} · Texturen ${l.renderer.info.memory.textures}` +
+    (l.bot ? `\nProtokoll: ${l.bot.protokollFehler ?? `ok (nach ${l.bot.zustand.t.toFixed(1)} s)`} · Draw Calls (max): ${l.maxDrawCalls}` : '') +
+    `\n${urteil(a, l.schwarz, mb.gesamt)}`
+  )
   if (l.stufe === MESSSTUFEN.length - 1) {
     const ergebnis = l.ergebnisse.join('\n\n')
     bricheAb()
@@ -244,7 +269,10 @@ export function messBild(dt: number, jetzt: number): void {
   if (!l.fahrzeugTest && MESSSTUFEN[l.stufe].name.startsWith('Dauertest')) l.fahrzeugTest = new DauertestFahrzeuge(l.welt)
   l.welt.miniboss.objekt.visible=MESSSTUFEN[l.stufe].mini
   l.welt.eliteboss.objekt.visible=MESSSTUFEN[l.stufe].elite
-  l.phase = 'umbau'; l.zeit = 0; l.bilder = []; l.schwarz = null
+  l.phase = 'umbau'
+  l.zeit = 0
+  l.bilder = []
+  l.schwarz = null
   l.anzeige.textContent = `${l.ergebnisse.join('\n\n')}\n${MESSSTUFEN[l.stufe].name} · Pause · 2 s`
 }
 
@@ -258,7 +286,8 @@ export function bricheAb(grund?: string, wiederherstellen = true): void {
   l.vollast.gibNetzeFrei()
   l.soldaten.gibNetzeFrei()
   l.sichtbarkeiten.forEach((sichtbar,obj) => { obj.visible = sichtbar })
-  l.welt.miniboss.objekt.visible=l.bossSichtbar[0];l.welt.eliteboss.objekt.visible=l.bossSichtbar[1]
+  l.welt.miniboss.objekt.visible = l.bossSichtbar[0]
+  l.welt.eliteboss.objekt.visible = l.bossSichtbar[1]
   if (wiederherstellen) l.welt.wasser.wechsle(l.original)
   l.knopf.disabled = false
   if (grund) zeigeMessErgebnis(l.anzeige, [...l.ergebnisse, grund].join('\n\n'), l.beiErgebnis)

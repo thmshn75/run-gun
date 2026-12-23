@@ -1,8 +1,27 @@
 export type Phase =
-  | { art: 'fahrt'; dauer: number }
-  | { art: 'feuer'; dauer: number; zombiesProSekunde: number; bossPunkteProSekunde?: number }
-  | { art: 'schneise'; dauer: number; zombiesProSekunde: number; bossAnteil?: number }
-  | { art: 'einschlaege'; dauer: number; einschlaege: number; abstand: number; zombiesProEinschlag: number }
+  | {
+    art: 'fahrt'
+    dauer: number
+  }
+  | {
+    art: 'feuer'
+    dauer: number
+    zombiesProSekunde: number
+    bossPunkteProSekunde?: number
+  }
+  | {
+    art: 'schneise'
+    dauer: number
+    zombiesProSekunde: number
+    bossAnteil?: number
+  }
+  | {
+    art: 'einschlaege'
+    dauer: number
+    einschlaege: number
+    abstand: number
+    zombiesProEinschlag: number
+  }
 export type Ablauf = readonly Phase[]
 
 export interface Level {
@@ -17,7 +36,10 @@ export interface Level {
   saeuleSchaden: number
   schwelleLinks: number
   schwelleRechts: number
-  wellen: { t: number; groesse: number }[]
+  wellen: {
+    t: number
+    groesse: number
+  }[]
   streuung: number
   miniBossWelle: number | null
   eliteBossZeit: number
@@ -111,14 +133,19 @@ export const WERKSTATT = {
     { art: 'einschlaege', dauer: 8.05, einschlaege: 3, abstand: 4, zombiesProEinschlag: 70 },
     { art: 'fahrt', dauer: 3.5 },
   ] },
-} as const satisfies Record<string, { preise: readonly number[]; maximum: number; ablauf?: Ablauf }>
+} as const satisfies Record<string, {
+  preise: readonly number[]
+  maximum: number
+  ablauf?: Ablauf
+}>
 export type WerkstattArt = keyof typeof WERKSTATT
 
 export const FAHRZEUGE = {
   humvee: { LAENGE: 4.6, DREIECKE: 1528, DREHUNG: 180, FELD_DREHUNG: 0, SPIEL_SKALA: .8, MUENDUNG: [0, 1.76, -.87] as const, SCHNEISE_HALB: .7957 },
   panzer: { LAENGE: 9.8, DREIECKE: 1560, DREHUNG: 0, FELD_DREHUNG: 0, SPIEL_SKALA: .8, MUENDUNG: [0, 2.02, -4.9] as const, SCHNEISE_HALB: 1.3954 },
   haubitze: { LAENGE: 7.3, DREIECKE: 3714, DREHUNG: 0, FELD_DREHUNG: 0, MUENDUNG: [-.032, 2.54, -3.65] as const, SPIEL_SKALA: .5 },
-  hubschrauber: { LAENGE: 17.7, DREIECKE: 2907, DREHUNG: 180, FELD_DREHUNG: 0, SPIEL_SKALA: .4, MUENDUNG: [0, 1.2, -8.05] as const, FLUGHOEHE: 4, KREIS_RADIUS: 3, KREIS_S: 6 },
+  hubschrauber: { LAENGE: 17.7, DREIECKE: 2907, DREHUNG: 180, FELD_DREHUNG: 0, SPIEL_SKALA: .4, MUENDUNG: [0, 1.2, -8.05] as const, FLUGHOEHE: 4,
+    KREIS_RADIUS: 3, KREIS_S: 6 },
   mecha: { LAENGE: 6, DREIECKE: 5154, DREHUNG: 206.565, FELD_DREHUNG: 0, SPIEL_SKALA: .75, MUENDUNG: [0, 3.1, -1] as const },
   DREH_S: 8,
   MINI_Y: 2.2,
@@ -175,4 +202,10 @@ export const FIGUREN = {
 // src/systems/safeArea.ts (CSS-Pixel); die Randgeste braucht 24 pt Reserve.
 export const STEUERUNG = { RANDRESERVE_PT: 24, VERSTAERKUNG: 1.6, MIN_X: -3, MAX_X: 3, MAX_M_PRO_S: 40 } as const
 export const EIS = { HUELLE: .3, MASSSTAB: .8, INNEN_X: 3.6, LUECKE: 4, SPLITTER_POOL: 80 } as const
-export const DARSTELLUNG = { FORMATION_MAX: 30, TRUPPS_MAX: 50, FRONT_MAX: 40, HORDE_MAX: 600, LOCH_HEILEN_S: .25, LOCH_STANDZEIT_S: 2, LOECHER_MAX: 150, GASSE_SCHLIESSEN_S: 3, HUMVEE_TAKT_S: .25, HUMVEE_BLITZ_DAUER_S: .15, HUBSCHRAUBER_TAKT_S: .2, HUBSCHRAUBER_FRONTABSTAND: 3.25, HUBSCHRAUBER_BOSS_VERSATZ: 1.5, FAHRZEUG_BLITZ: { haubitze: { durchmesser: 2.4, dauer: .15 }, panzer: { durchmesser: 1.6, dauer: .12 }, humvee: { durchmesser: .45, dauer: .15 }, hubschrauber: { durchmesser: .45, dauer: .08 }, mecha: { durchmesser: .45, dauer: .15 } }, SCHILDER_TEMPO_LANGSAM: 4, SCHILDER_TEMPO_SCHNELL: 21, SCHILDER_BESCHLEUNIGUNG: 64, SAEULEN_VORSCHAU: 3, BLITZE_MAX: 12, BLITZE_PRO_SEKUNDE: 10, BLITZ_DAUER: .06, FRONT_BLITZE_MAX: 8, FRONT_BLITZE_PRO_SEKUNDE: 12, FALL_SOLDATEN_MAX: 8, EXPLOSIONEN_MAX: 12 } as const
+export const DARSTELLUNG = { FORMATION_MAX: 30, TRUPPS_MAX: 50, FRONT_MAX: 40, HORDE_MAX: 600, LOCH_HEILEN_S: .25, LOCH_STANDZEIT_S: 2, LOECHER_MAX: 150,
+  GASSE_SCHLIESSEN_S: 3, HUMVEE_TAKT_S: .25, HUMVEE_BLITZ_DAUER_S: .15, HUBSCHRAUBER_TAKT_S: .2, HUBSCHRAUBER_FRONTABSTAND: 3.25,
+  HUBSCHRAUBER_BOSS_VERSATZ: 1.5,
+  FAHRZEUG_BLITZ: { haubitze: { durchmesser: 2.4, dauer: .15 }, panzer: { durchmesser: 1.6, dauer: .12 }, humvee: { durchmesser: .45, dauer: .15 },
+    hubschrauber: { durchmesser: .45, dauer: .08 }, mecha: { durchmesser: .45, dauer: .15 } }, SCHILDER_TEMPO_LANGSAM: 4, SCHILDER_TEMPO_SCHNELL: 21,
+  SCHILDER_BESCHLEUNIGUNG: 64, SAEULEN_VORSCHAU: 3, BLITZE_MAX: 12, BLITZE_PRO_SEKUNDE: 10, BLITZ_DAUER: .06, FRONT_BLITZE_MAX: 8,
+  FRONT_BLITZE_PRO_SEKUNDE: 12, FALL_SOLDATEN_MAX: 8, EXPLOSIONEN_MAX: 12 } as const

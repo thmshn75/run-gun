@@ -30,7 +30,10 @@ export function wendeStufenAn(level: Level, stufen: Stufen, nurFahrzeuge = false
   }
 }
 
-export function zaehleBesiegt(ereignisse: readonly { art: string; menge: number }[]): number {
+export function zaehleBesiegt(ereignisse: readonly {
+  art: string
+  menge: number
+}[]): number {
   return ereignisse.reduce((summe, e) => summe + (e.art === 'zombieGefallen' || e.art === 'spezialTreffer' ? e.menge : 0), 0)
 }
 

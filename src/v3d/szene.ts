@@ -58,7 +58,8 @@ export function saeulenZiele(level: Level, index: number, miniaturen: readonly T
   return ziele
 }
 
-function box(gruppe: THREE.Group | THREE.Scene, name: string, groesse: [number, number, number], pos: [number, number, number], farbe: string, layer = 0): THREE.Mesh {
+function box(gruppe: THREE.Group | THREE.Scene, name: string, groesse: [number, number, number], pos: [number, number, number], farbe: string,
+  layer = 0): THREE.Mesh {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(...groesse), new THREE.MeshStandardMaterial({ color: farbe }))
   mesh.name = name
   mesh.position.set(...pos)
@@ -73,11 +74,17 @@ export function platzhalter(scene: THREE.Scene, fahrzeuge: Record<FahrzeugName, 
   gruppe.visible = new URLSearchParams(location.search).get('platzhalter') !== '0'
   scene.add(gruppe)
   const wand = baueSchild({ breite: 2 * BUEHNE.MITTE_HALB, hoehe: BUEHNE.WAND_HOEHE, text: '×2', farbe: BUEHNE.WAND_FARBE })
-  wand.name = 'vervielfacher'; wand.position.z = -5; gruppe.add(wand)
+  wand.name = 'vervielfacher'
+  wand.position.z = -5
+  gruppe.add(wand)
   const plusSchilder: THREE.Object3D[] = []
   for (let z = 6; z >= -60; z -= BUEHNE.PLUS_ABSTAND) {
-    const plus = baueSchild({ breite: BUEHNE.PLUS_BREITE, hoehe: BUEHNE.PLUS_HOEHE, text: '+1', farbe: '#168bd2', unterkante: 0.5, neigungGrad: -10, pfosten: false })
-    plus.name = 'plus-eins'; plus.position.set(BUEHNE.PLUS_X, 0, z); gruppe.add(plus); plusSchilder.push(plus)
+    const plus = baueSchild({ breite: BUEHNE.PLUS_BREITE, hoehe: BUEHNE.PLUS_HOEHE, text: '+1', farbe: '#168bd2', unterkante: 0.5, neigungGrad: -10,
+      pfosten: false })
+    plus.name = 'plus-eins'
+    plus.position.set(BUEHNE.PLUS_X, 0, z)
+    gruppe.add(plus)
+    plusSchilder.push(plus)
   }
   const eis = new EisEffekte(scene, eisTextur)
   const tafGeometrie = new THREE.PlaneGeometry(1.2, 1.0)
@@ -85,7 +92,8 @@ export function platzhalter(scene: THREE.Scene, fahrzeuge: Record<FahrzeugName, 
   for (const name of LEVELS[0].saeulen) {
     const mini = baueMiniatur(fahrzeuge[name as FahrzeugName], name as FahrzeugName, [0, 0, 0], { eis: true })
     const masse = baueEishuelle(mini, eis)
-    eis.huellDreiecke += masse.dreiecke; eis.huellBytes += masse.bytes
+    eis.huellDreiecke += masse.dreiecke
+    eis.huellBytes += masse.bytes
     const huellBox = new THREE.Box3().setFromObject(mini.userData.huelle as THREE.Group, true)
     mini.userData.huelleZ = [huellBox.min.z, huellBox.max.z]
     mini.userData.hoehe = new THREE.Box3().setFromObject(mini, true).max.y
@@ -101,20 +109,29 @@ export function platzhalter(scene: THREE.Scene, fahrzeuge: Record<FahrzeugName, 
     block.name = 'eishuelle-platz'
     block.add(miniaturen[index])
     eis.setzeMaterial(block, index === 0)
-    const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 128
-    const textur = new THREE.CanvasTexture(canvas); textur.colorSpace = THREE.SRGBColorSpace
+    const canvas = document.createElement('canvas')
+    canvas.width = 256
+    canvas.height = 128
+    const textur = new THREE.CanvasTexture(canvas)
+    textur.colorSpace = THREE.SRGBColorSpace
     const schild = new THREE.Mesh(tafGeometrie, new THREE.MeshBasicMaterial({ map: textur, transparent: true, depthTest: true, side: THREE.DoubleSide }))
-    schild.name = 'eis-zahl'; schild.position.y = (miniaturen[index].userData.hoehe as number) + .35 + .5; schild.renderOrder = 10
+    schild.name = 'eis-zahl'
+    schild.position.y = (miniaturen[index].userData.hoehe as number) + .35 + .5
+    schild.renderOrder = 10
     schild.userData.canvas = canvas
-    saeule.add(block, schild); gruppe.add(saeule)
-    saeulen.push(saeule); saeulenSchilder.push(schild); saeulenBloecke.push(block)
+    saeule.add(block, schild)
+    gruppe.add(saeule)
+    saeulen.push(saeule)
+    saeulenSchilder.push(schild)
+    saeulenBloecke.push(block)
   }
   eis.setzeAktiv(saeulenBloecke[0], 0)
   return { gruppe, wand, plusSchilder, saeulen, miniaturen, saeulenSchilder, saeulenBloecke, eis }
 
 }
 
-export async function baueSzene(renderer: THREE.WebGLRenderer, stufe: WasserStufe, abgebrochen: () => boolean, beiLadeFehler: (hinweis: string) => void): Promise<Welt | null> {
+export async function baueSzene(renderer: THREE.WebGLRenderer, stufe: WasserStufe, abgebrochen: () => boolean,
+  beiLadeFehler: (hinweis: string) => void): Promise<Welt | null> {
   const loader = new THREE.TextureLoader()
   const geladen: THREE.Texture[] = []
   let vorbei = false
@@ -125,7 +142,14 @@ export async function baueSzene(renderer: THREE.WebGLRenderer, stufe: WasserStuf
   let bosse: [Boss,Boss] | null = null
   let fahrzeuge: Record<FahrzeugName, FahrzeugBau> | null = null
   let fahrzeugText: HTMLElement | null = null
-  const freigabeZombie = () => { if (geladenesZombieBau) { geladenesZombieBau.formen.forEach(g => g.dispose()); geladenesZombieBau.materialien.forEach(m => m.dispose()); geladenesZombieBau.bemalungen.forEach(t => t.dispose()); geladenesZombieBau = null } }
+  const freigabeZombie = () => {
+    if (geladenesZombieBau) {
+      geladenesZombieBau.formen.forEach(g => g.dispose())
+      geladenesZombieBau.materialien.forEach(m => m.dispose())
+      geladenesZombieBau.bemalungen.forEach(t => t.dispose())
+      geladenesZombieBau = null
+    }
+  }
   const lade = (url: string) => loader.loadAsync(url).then(textur => {
     if (vorbei || abgebrochen()) textur.dispose()
     else geladen.push(textur)
@@ -133,26 +157,84 @@ export async function baueSzene(renderer: THREE.WebGLRenderer, stufe: WasserStuf
   })
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
-    const beide = Promise.all([lade(strassenUrl), lade(normalenUrl), ladeZombie(renderer, () => vorbei || abgebrochen()).then(bau => { if (bau && (vorbei || abgebrochen())) { bau.formen.forEach(g => g.dispose()); bau.materialien.forEach(m => m.dispose()); bau.bemalungen.forEach(t => t.dispose()); return null } return bau }), ladeSoldatenDateien(() => vorbei || abgebrochen()).then(result => { if(result && (vorbei || abgebrochen())) { result.forEach(entsorgeGLTF); return null } dateien=result; return result }),ladeBossDateien(()=>vorbei||abgebrochen()).then(result=>{bossDateien=result;return result}),ladeFahrzeuge(()=>vorbei||abgebrochen()).then(result=>{fahrzeuge=result;return result})])
+    const beide = Promise.all([lade(strassenUrl), lade(normalenUrl), ladeZombie(renderer, () => vorbei || abgebrochen()).then(bau => {
+      if (bau && (vorbei || abgebrochen())) {
+        bau.formen.forEach(g => g.dispose())
+        bau.materialien.forEach(m => m.dispose())
+        bau.bemalungen.forEach(t => t.dispose())
+        return null
+      }
+      return bau
+    }), ladeSoldatenDateien(() => vorbei || abgebrochen()).then(result => {
+      if (result && (vorbei || abgebrochen())) {
+        result.forEach(entsorgeGLTF)
+        return null
+      }
+      dateien = result
+      return result
+    }), ladeBossDateien(() => vorbei || abgebrochen()).then(result => {
+      bossDateien = result
+      return result
+    }), ladeFahrzeuge(() => vorbei || abgebrochen()).then(result => {
+      fahrzeuge = result
+      return result
+    })])
     const zeitlimit = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(DATEIEN_FEHLER)), 8000) })
     const eisBild = await ladeEisBemalung(() => loader.loadAsync(eisUrl), abgebrochen)
     if (!eisBild) console.warn('Eisbild nicht geladen; Grundfarbe wird verwendet')
-    else { eisBild.colorSpace = THREE.SRGBColorSpace; eisBild.generateMipmaps = true; geladen.push(eisBild) }
+    else {
+      eisBild.colorSpace = THREE.SRGBColorSpace
+      eisBild.generateMipmaps = true
+      geladen.push(eisBild)
+    }
     const [strasse, normalen, zombieBau, soldatDateien, geladeneBosse, geladeneFahrzeuge] = await Promise.race([beide, zeitlimit])
     if (!zombieBau || !soldatDateien || !geladeneBosse || !geladeneFahrzeuge) {
       geladen.forEach(t => t.dispose())
-      if (zombieBau) { geladenesZombieBau = zombieBau; freigabeZombie() }
-      if (soldatDateien) { soldatDateien.forEach(entsorgeGLTF); dateien = null }
-      if (geladeneBosse) { geladeneBosse.forEach(entsorgeBossGLTF);bossDateien=null }
-      if (geladeneFahrzeuge) { Object.values(geladeneFahrzeuge).forEach(b=>b.gibFrei());fahrzeuge=null }
+      if (zombieBau) {
+        geladenesZombieBau = zombieBau
+        freigabeZombie()
+      }
+      if (soldatDateien) {
+        soldatDateien.forEach(entsorgeGLTF)
+        dateien = null
+      }
+      if (geladeneBosse) {
+        geladeneBosse.forEach(entsorgeBossGLTF)
+        bossDateien = null
+      }
+      if (geladeneFahrzeuge) {
+        Object.values(geladeneFahrzeuge).forEach(b => b.gibFrei())
+        fahrzeuge = null
+      }
       return null
     }
     geladenesZombieBau = zombieBau
-    if (abgebrochen()) { geladen.forEach(t => t.dispose()); freigabeZombie(); soldatDateien.forEach(entsorgeGLTF); dateien = null;geladeneBosse.forEach(entsorgeBossGLTF);bossDateien=null;Object.values(geladeneFahrzeuge).forEach(b=>b.gibFrei());fahrzeuge=null; return null }
-    if(timer){clearTimeout(timer);timer=undefined}
+    if (abgebrochen()) {
+      geladen.forEach(t => t.dispose())
+      freigabeZombie()
+      soldatDateien.forEach(entsorgeGLTF)
+      dateien = null
+      geladeneBosse.forEach(entsorgeBossGLTF)
+      bossDateien = null
+      Object.values(geladeneFahrzeuge).forEach(b => b.gibFrei())
+      fahrzeuge = null
+      return null
+    }
+    if (timer) {
+      clearTimeout(timer)
+      timer = undefined
+    }
     soldatBau=fertigeSoldaten(soldatDateien,abgebrochen)
     dateien=null
-    if(!soldatBau){geladen.forEach(t=>t.dispose());freigabeZombie();geladeneBosse.forEach(entsorgeBossGLTF);bossDateien=null;Object.values(geladeneFahrzeuge).forEach(b=>b.gibFrei());fahrzeuge=null;return null}
+    if (!soldatBau) {
+      geladen.forEach(t => t.dispose())
+      freigabeZombie()
+      geladeneBosse.forEach(entsorgeBossGLTF)
+      bossDateien = null
+      Object.values(geladeneFahrzeuge).forEach(b => b.gibFrei())
+      fahrzeuge = null
+      return null
+    }
     bosse=[baueBoss('miniboss',geladeneBosse[0]),baueBoss('eliteboss',geladeneBosse[1])]
     bossDateien=null
     strasse.colorSpace = THREE.SRGBColorSpace
@@ -172,7 +254,9 @@ export async function baueSzene(renderer: THREE.WebGLRenderer, stufe: WasserStuf
     const beton = new THREE.MeshStandardMaterial({ color: '#b9bdbe', roughness: 0.9 })
     const asphalt = new THREE.MeshStandardMaterial({ map: strasse, roughness: 0.95 })
     const decke = new THREE.Mesh(new THREE.PlaneGeometry(BUEHNE.BAHN_BREITE, 240), asphalt)
-    decke.name = 'strasse'; decke.rotation.x = -Math.PI / 2; decke.position.z = -100
+    decke.name = 'strasse'
+    decke.rotation.x = -Math.PI / 2
+    decke.position.z = -100
     scene.add(decke)
     for (const x of [-6, 6]) {
       box(scene, 'dammwand', [0.1, 0.6, 240], [x, -0.3, -100], '#b9bdbe')
@@ -186,7 +270,10 @@ export async function baueSzene(renderer: THREE.WebGLRenderer, stufe: WasserStuf
     }
     // Der Boden des Damms schließt die Seiten bis y = -0,6.
     const damm = new THREE.Mesh(new THREE.PlaneGeometry(12, 240), beton)
-    damm.rotation.x = Math.PI / 2; damm.position.set(0, -0.6, -100); damm.name = 'damm-unterseite'; scene.add(damm)
+    damm.rotation.x = Math.PI / 2
+    damm.position.set(0, -0.6, -100)
+    damm.name = 'damm-unterseite'
+    scene.add(damm)
     const platz = platzhalter(scene, geladeneFahrzeuge, eisBild)
     const nahWert = new URLSearchParams(location.search).get('nahaufnahme')
     const nahaufnahme = nahWert === '1' || nahWert === 'soldat' || nahWert === 'fahrzeuge'
@@ -215,7 +302,8 @@ export async function baueSzene(renderer: THREE.WebGLRenderer, stufe: WasserStuf
       const spannweite = positionen.at(-1)! + radien.at(-1)! - (positionen[0] - radien[0])
       fahrzeugText = document.createElement('div')
       fahrzeugText.setAttribute('aria-label', 'Fahrzeugdaten')
-      Object.assign(fahrzeugText.style, { position: 'fixed', left: '8px', right: '8px', bottom: 'calc(env(safe-area-inset-bottom) + 8px)', zIndex: '10', pointerEvents: 'none', color: 'white', background: '#152535e8', padding: '8px', borderRadius: '6px', font: '12px/1.35 system-ui' })
+      Object.assign(fahrzeugText.style, { position: 'fixed', left: '8px', right: '8px', bottom: 'calc(env(safe-area-inset-bottom) + 8px)', zIndex: '10',
+        pointerEvents: 'none', color: 'white', background: '#152535e8', padding: '8px', borderRadius: '6px', font: '12px/1.35 system-ui' })
       for (const [i, name] of LEVELS[0].saeulen.entries()) {
         const bau = geladeneFahrzeuge[name as FahrzeugName]
         const modell = baueMiniatur(bau, name as FahrzeugName, [100, 100, 100])
@@ -224,7 +312,8 @@ export async function baueSzene(renderer: THREE.WebGLRenderer, stufe: WasserStuf
         vorschau.add(modell)
         fahrzeugGross.push(modell)
         const zeile = document.createElement('div')
-        zeile.textContent = `${name.toUpperCase()} · ${bau.laenge} m · ${FAHRZEUGE[name as FahrzeugName].DREIECKE} Dreiecke · Drehung beim Normieren: ${FAHRZEUGE[name as FahrzeugName].DREHUNG}°`
+        zeile.textContent = `${name.toUpperCase()} · ${bau.laenge} m · ${FAHRZEUGE[name as FahrzeugName].DREIECKE} Dreiecke` +
+          ` · Drehung beim Normieren: ${FAHRZEUGE[name as FahrzeugName].DREHUNG}°`
         fahrzeugText.appendChild(zeile)
       }
       const boden = new THREE.Mesh(new THREE.PlaneGeometry(spannweite + 8, 42), new THREE.MeshStandardMaterial({ color: '#60686c', roughness: 1 }))
@@ -232,20 +321,28 @@ export async function baueSzene(renderer: THREE.WebGLRenderer, stufe: WasserStuf
       boden.rotation.x = -Math.PI / 2
       boden.position.y = -0.04
       vorschau.add(boden)
-      scene.background=new THREE.Color('#777c7e');scene.fog=null
+      scene.background = new THREE.Color('#777c7e')
+      scene.fog = null
       const setzeKamera=()=>{
-        camera.aspect=innerWidth/innerHeight;camera.fov=35
+        camera.aspect = innerWidth / innerHeight
+        camera.fov = 35
         const entfernung = spannweite / (1.8 * Math.tan(THREE.MathUtils.degToRad(17.5)) * camera.aspect)
         camera.position.set(0, 1 + entfernung * Math.sin(THREE.MathUtils.degToRad(20)), entfernung * Math.cos(THREE.MathUtils.degToRad(20)))
         camera.lookAt(0, 1, 0)
-        camera.near=.1;camera.far=Math.max(500,entfernung+50);camera.updateProjectionMatrix()
+        camera.near = .1
+        camera.far = Math.max(500, entfernung + 50)
+        camera.updateProjectionMatrix()
       }
       setzeKamera()
       let zuletzt=0,zeit=0
-      scene.onBeforeRender=()=>{setzeKamera();const jetzt=performance.now(),dt=zuletzt?Math.min(.1,(jetzt-zuletzt)/1000):0;zuletzt=jetzt
+      scene.onBeforeRender = () => {
+        setzeKamera()
+        const jetzt = performance.now(), dt = zuletzt ? Math.min(.1, (jetzt - zuletzt) / 1000) : 0
+        zuletzt = jetzt
         if(document.hidden)return
         zeit+=dt
-        for(const modell of fahrzeugGross){modell.rotation.y=zeit*2*Math.PI/FAHRZEUGE.DREH_S
+        for (const modell of fahrzeugGross) {
+          modell.rotation.y = zeit * 2 * Math.PI / FAHRZEUGE.DREH_S
           modell.getObjectByName('rotor')?.rotation.set(0,zeit*8*Math.PI,0)
           modell.getObjectByName('heckrotor')?.rotation.set(zeit*12*Math.PI,0,0)
         }
@@ -255,7 +352,8 @@ export async function baueSzene(renderer: THREE.WebGLRenderer, stufe: WasserStuf
     const zombieMasse = new ZombieMasse(zombieBau, zombieBau.materialien, buehnenAnzahl)
     zombieMasse.setze(nahWert === '1' ? [-0.85, 0, 0.85].map((x, i) => ({ x, z: 0, dreh: 0, variante: i, groesse: 1 })) : [])
     scene.add(zombieMasse.gruppe)
-    bosse[0].objekt.position.z=-36;bosse[1].objekt.position.z=-66
+    bosse[0].objekt.position.z = -36
+    bosse[1].objekt.position.z = -66
     scene.add(bosse[0].objekt,bosse[1].objekt)
     const truppe=new SoldatenMasse(soldatBau)
     const laufTrupp=new SoldatenMasse(soldatBau)
@@ -265,16 +363,27 @@ export async function baueSzene(renderer: THREE.WebGLRenderer, stufe: WasserStuf
     scene.add(truppe.gruppe,laufTrupp.gruppe,front.gruppe)
     if (nahaufnahme && !fahrzeugNahaufnahme) {
       bosse.forEach(b=>{b.objekt.visible=false})
-      scene.background = new THREE.Color('#777c7e'); scene.fog = null
-      scene.traverse(obj => { if (obj instanceof THREE.Mesh && !(soldatNahaufnahme?truppe.gruppe:zombieMasse.gruppe).children.includes(obj)) obj.visible = false })
-      camera.position.set(0, 1.95, Math.max(3.8, 2.9 / (2 * Math.tan(THREE.MathUtils.degToRad(17.5)) * innerWidth / innerHeight))); camera.lookAt(0, 0.95, 0); camera.near = 0.1; camera.fov = 35; camera.updateProjectionMatrix()
+      scene.background = new THREE.Color('#777c7e')
+      scene.fog = null
+      scene.traverse(obj => {
+        if (obj instanceof THREE.Mesh && !(soldatNahaufnahme ? truppe.gruppe : zombieMasse.gruppe).children.includes(obj)) obj.visible = false
+      })
+      camera.position.set(0, 1.95, Math.max(3.8, 2.9 / (2 * Math.tan(THREE.MathUtils.degToRad(17.5)) * innerWidth / innerHeight)))
+      camera.lookAt(0, 0.95, 0)
+      camera.near = 0.1
+      camera.fov = 35
+      camera.updateProjectionMatrix()
     }
     const wasser = baueWasser(scene, renderer, normalen, stufe)
     if (fahrzeugVorschau) scene.children.forEach(o => { if (o !== fahrzeugVorschau && !(o instanceof THREE.Light)) o.visible = false })
     if (fahrzeugText) document.body.appendChild(fahrzeugText)
     if (nahaufnahme && !fahrzeugNahaufnahme) scene.children.filter(o => o instanceof THREE.Mesh).forEach(o => { o.visible = false })
     geladenesZombieBau = null
-    return { scene, camera, bemalungen: [strasse, normalen], wasser, zombieBau, zombieMasse, nahaufnahme, soldatNahaufnahme, fahrzeugNahaufnahme, fahrzeuge:geladeneFahrzeuge, fahrzeugGross, fahrzeugText, soldatBau, truppe, laufTrupp,front,miniboss:bosse[0],eliteboss:bosse[1], laufGruppen:[truppe.gruppe,laufTrupp.gruppe,front.gruppe,zombieMasse.gruppe,bosse[0].objekt,bosse[1].objekt,platz.gruppe,platz.eis.splitter,platz.eis.blitz], plusSchilder:platz.plusSchilder,wand:platz.wand,saeulen:platz.saeulen,miniaturen:platz.miniaturen,saeulenSchilder:platz.saeulenSchilder,saeulenBloecke:platz.saeulenBloecke,eis:platz.eis }
+    return { scene, camera, bemalungen: [strasse, normalen], wasser, zombieBau, zombieMasse, nahaufnahme, soldatNahaufnahme, fahrzeugNahaufnahme,
+      fahrzeuge: geladeneFahrzeuge, fahrzeugGross, fahrzeugText, soldatBau, truppe, laufTrupp, front, miniboss: bosse[0], eliteboss: bosse[1],
+      laufGruppen: [truppe.gruppe, laufTrupp.gruppe, front.gruppe, zombieMasse.gruppe, bosse[0].objekt, bosse[1].objekt, platz.gruppe, platz.eis.splitter,
+      platz.eis.blitz], plusSchilder: platz.plusSchilder, wand: platz.wand, saeulen: platz.saeulen, miniaturen: platz.miniaturen,
+      saeulenSchilder: platz.saeulenSchilder, saeulenBloecke: platz.saeulenBloecke, eis: platz.eis }
   } catch {
     fahrzeugText?.remove()
     geladen.forEach(t => t.dispose())
@@ -283,7 +392,11 @@ export async function baueSzene(renderer: THREE.WebGLRenderer, stufe: WasserStuf
     if(bossDateien)bossDateien.forEach(entsorgeBossGLTF)
     if(bosse)bosse.forEach(b=>b.gibFrei())
     if(fahrzeuge)Object.values(fahrzeuge as Record<FahrzeugName,FahrzeugBau>).forEach(b=>b.gibFrei())
-    if(soldatBau){for(const row of Object.values(soldatBau.formen))row.forEach(g=>g.dispose());soldatBau.material.dispose();soldatBau.atlas.dispose()}
+    if (soldatBau) {
+      for (const row of Object.values(soldatBau.formen)) row.forEach(g => g.dispose())
+      soldatBau.material.dispose()
+      soldatBau.atlas.dispose()
+    }
     gibSchilderFrei()
     if (!abgebrochen()) beiLadeFehler(DATEIEN_FEHLER)
     return null
@@ -300,7 +413,8 @@ export function gibSzeneFrei(welt: Welt): void {
   welt.laufTrupp.gibNetzeFrei()
   welt.front.gibNetzeFrei()
   welt.truppe.gibFrei()
-  welt.miniboss.gibFrei();welt.eliteboss.gibFrei()
+  welt.miniboss.gibFrei()
+  welt.eliteboss.gibFrei()
   Object.values(welt.fahrzeuge).forEach(b=>b.gibFrei())
   welt.scene.remove(welt.zombieMasse.gruppe)
   for (const mini of welt.miniaturen) for (const mesh of (mini.userData.rissMeshes as THREE.Mesh[] | undefined) ?? []) mesh.geometry.dispose()
@@ -323,9 +437,14 @@ export function gibSzeneFrei(welt: Welt): void {
   })
   if (welt.scene.environment instanceof THREE.Texture) texturen.add(welt.scene.environment)
   if (welt.scene.background instanceof THREE.Texture) texturen.add(welt.scene.background)
-  welt.scene.environment = null; welt.scene.background = null
+  welt.scene.environment = null
+  welt.scene.background = null
   texturen.forEach(t => t.dispose())
-  welt.eis.basis.dispose(); welt.eis.treffer.dispose(); welt.eis.rissMaterial.dispose(); welt.eis.textur.dispose(); (welt.eis.blitz.material as THREE.Material).dispose()
+  welt.eis.basis.dispose()
+  welt.eis.treffer.dispose()
+  welt.eis.rissMaterial.dispose()
+  welt.eis.textur.dispose();
+  (welt.eis.blitz.material as THREE.Material).dispose()
   gibSchilderFrei()
   materialien.forEach(m => m.dispose())
   geometrien.forEach(g => g.dispose())

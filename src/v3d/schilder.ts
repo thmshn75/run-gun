@@ -91,7 +91,10 @@ export function setzeSchildText(schild: THREE.Object3D, daten: SchildDaten): voi
   if (!(front instanceof THREE.Mesh)) return
   const material = front.material as THREE.MeshBasicMaterial
   const neu = bemalung(daten)
-  if (material.map !== neu) { material.map = neu; material.needsUpdate = true }
+  if (material.map !== neu) {
+    material.map = neu
+    material.needsUpdate = true
+  }
 }
 
 export function gibSchilderFrei(): void {

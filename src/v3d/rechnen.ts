@@ -1,4 +1,9 @@
-export interface BildAuswertung { fps: number | null; p95: number | null; gueltig: number; verworfen: number }
+export interface BildAuswertung {
+  fps: number | null
+  p95: number | null
+  gueltig: number
+  verworfen: number
+}
 
 export function auswerten(bildzeitenMs: readonly number[]): BildAuswertung {
   const gueltige = bildzeitenMs.filter(ms => Number.isFinite(ms) && ms > 0 && ms <= 250).sort((a, b) => a - b)
@@ -10,7 +15,10 @@ export function auswerten(bildzeitenMs: readonly number[]): BildAuswertung {
   }
 }
 
-export interface Bildgroesse { width: number; height: number }
+export interface Bildgroesse {
+  width: number
+  height: number
+}
 export function pmremPufferBytes(ziel: Bildgroesse): number {
   return Math.max(0, ziel.width) * Math.max(0, ziel.height) * 4 * 4 / 3
 }

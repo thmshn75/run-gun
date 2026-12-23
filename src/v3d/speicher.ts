@@ -3,7 +3,10 @@ import { leereStufen, preis, type Stufen } from './werkstatt'
 
 const WERKSTATT_SCHLUESSEL = 'rg3d.werkstatt.v1'
 const ARSENAL_SCHLUESSEL = 'rg3d.arsenal.v1'
-export interface Arsenal { version: 1; reihenfolge: string[] }
+export interface Arsenal {
+  version: 1
+  reihenfolge: string[]
+}
 export const standardArsenal = (): string[] => [...LEVELS[0].saeulen]
 
 function gueltigeReihenfolge(wert: unknown): wert is string[] {
@@ -34,14 +37,21 @@ export function speichereArsenal(reihenfolge: string[]): boolean {
   } catch { return false }
 }
 
-export interface WerkstattKonto { version: 1; muenzen: number; stufen: Stufen }
+export interface WerkstattKonto {
+  version: 1
+  muenzen: number
+  stufen: Stufen
+}
 const leeresKonto = (): WerkstattKonto => ({ version: 1, muenzen: 0, stufen: leereStufen() })
 
 export function ladeWerkstatt(): WerkstattKonto {
   try {
     const roh: unknown = JSON.parse(localStorage.getItem(WERKSTATT_SCHLUESSEL) ?? 'null')
     if (typeof roh !== 'object' || roh === null || (roh as { version?: unknown }).version !== 1) return leeresKonto()
-    const daten = roh as { muenzen?: unknown; stufen?: unknown }
+    const daten = roh as {
+      muenzen?: unknown
+      stufen?: unknown
+    }
     const stufen = leereStufen()
     const werte = typeof daten.stufen === 'object' && daten.stufen !== null ? daten.stufen as Record<string, unknown> : {}
     for (const art of Object.keys(stufen) as WerkstattArt[]) {
@@ -77,7 +87,10 @@ export function kaufe(art: WerkstattArt): boolean {
 }
 
 const SCHLUESSEL = 'rg3d.v1'
-export interface Fortschritt { version: 1; hoechstesLevel: number }
+export interface Fortschritt {
+  version: 1
+  hoechstesLevel: number
+}
 const anfang = (): Fortschritt => ({ version: 1, hoechstesLevel: 1 })
 
 export function ladeFortschritt(): Fortschritt {
@@ -100,7 +113,10 @@ export function speichereFortschritt(level: number): void {
 
 // D7: beste Siege je Level (eigener Schlüssel, Vorsatz rg3d.; kaputt/fehlend = leer).
 const BESTE = 'rg3d.beste.v1'
-export interface Bestlauf { zeit: number; besiegt: number }
+export interface Bestlauf {
+  zeit: number
+  besiegt: number
+}
 export function ladeBestlaeufe(): Record<number, Bestlauf> {
   try {
     const daten: unknown = JSON.parse(localStorage.getItem(BESTE) ?? 'null')
@@ -110,7 +126,8 @@ export function ladeBestlaeufe(): Record<number, Bestlauf> {
     const ergebnis: Record<number, Bestlauf> = {}
     for (const [k, v] of Object.entries(roh as Record<string, unknown>)) {
       const n = Number(k), b = v as Partial<Bestlauf>
-      if (Number.isInteger(n) && n >= 1 && typeof b?.zeit === 'number' && Number.isFinite(b.zeit) && typeof b.besiegt === 'number' && Number.isFinite(b.besiegt)) ergebnis[n] = { zeit: b.zeit, besiegt: b.besiegt }
+      if (Number.isInteger(n) && n >= 1 && typeof b?.zeit === 'number' && Number.isFinite(b.zeit) && typeof b.besiegt === 'number' && Number.isFinite(
+        b.besiegt)) ergebnis[n] = { zeit: b.zeit, besiegt: b.besiegt }
     }
     return ergebnis
   } catch { return {} }

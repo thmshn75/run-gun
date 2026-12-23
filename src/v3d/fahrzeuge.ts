@@ -30,17 +30,26 @@ export function entsorgeFahrzeugGLTF(gltf: GLTF): void {
       for (const v of Object.values(m)) if (v instanceof THREE.Texture) bilder.add(v)
     }
   })
-  bilder.forEach(t => t.dispose()); materialien.forEach(m => m.dispose()); geometrien.forEach(g => g.dispose())
+  bilder.forEach(t => t.dispose())
+  materialien.forEach(m => m.dispose())
+  geometrien.forEach(g => g.dispose())
 }
 
 export async function ladeFahrzeuge(abgebrochen: () => boolean): Promise<Record<FahrzeugName, FahrzeugBau> | null> {
   const loader = new GLTFLoader(), geladen: GLTF[] = []
   try {
     const dateien = await Promise.all(FAHRZEUG_NAMEN.map(name => loader.loadAsync(urls[name]).then(gltf => {
-      if (abgebrochen()) { entsorgeFahrzeugGLTF(gltf); return null }
-      geladen.push(gltf); return gltf
+      if (abgebrochen()) {
+        entsorgeFahrzeugGLTF(gltf)
+        return null
+      }
+      geladen.push(gltf)
+      return gltf
     })))
-    if (abgebrochen() || dateien.some(g => !g)) { geladen.forEach(entsorgeFahrzeugGLTF); return null }
+    if (abgebrochen() || dateien.some(g => !g)) {
+      geladen.forEach(entsorgeFahrzeugGLTF)
+      return null
+    }
     const ergebnis = {} as Record<FahrzeugName, FahrzeugBau>
     for (const [i, name] of FAHRZEUG_NAMEN.entries()) {
       const gltf = dateien[i]!
@@ -49,7 +58,8 @@ export async function ladeFahrzeuge(abgebrochen: () => boolean): Promise<Record<
       if (!meshes.length) throw new Error(`${name}: Geometrie fehlt`)
       const alt = meshes[0].material as THREE.MeshStandardMaterial, map = alt.map
       if (!map) throw new Error(`${name}: Farbbild fehlt`)
-      map.colorSpace = THREE.SRGBColorSpace; map.flipY = false
+      map.colorSpace = THREE.SRGBColorSpace
+      map.flipY = false
       const material = new THREE.MeshStandardMaterial({ map, metalness: 0, roughness: .8 })
       const alteMaterialien = new Set<THREE.Material>()
       for (const mesh of meshes) {
@@ -61,7 +71,13 @@ export async function ladeFahrzeuge(abgebrochen: () => boolean): Promise<Record<
       const geometrien = [...new Set(meshes.map(m => m.geometry))]
       let frei = false
       ergebnis[name] = { geometrien, material, laenge: FAHRZEUGE[name].LAENGE, vorlage: gltf.scene,
-        gibFrei() { if (frei) return; frei = true; geometrien.forEach(g => g.dispose()); material.dispose(); map.dispose() },
+        gibFrei() {
+          if (frei) return
+          frei = true
+          geometrien.forEach(g => g.dispose())
+          material.dispose()
+          map.dispose()
+        },
       }
     }
     return ergebnis
@@ -71,7 +87,9 @@ export async function ladeFahrzeuge(abgebrochen: () => boolean): Promise<Record<
   }
 }
 
-export function baueMiniatur(bau: FahrzeugBau, name: FahrzeugName, zielGroesse: readonly [number, number, number], optionen: { eis?: boolean } = {}): THREE.Group {
+export function baueMiniatur(bau: FahrzeugBau, name: FahrzeugName, zielGroesse: readonly [number, number, number], optionen: {
+  eis?: boolean
+} = {}): THREE.Group {
   const gruppe = bau.vorlage.clone(true)
   gruppe.matrixAutoUpdate = true
   gruppe.name = `fahrzeug-${name}`
@@ -94,7 +112,8 @@ export function baueMiniatur(bau: FahrzeugBau, name: FahrzeugName, zielGroesse: 
     : Math.min(zielGroesse[0] / groesse.x, zielGroesse[1] / groesse.y, zielGroesse[2] / groesse.z)
   if (!Number.isFinite(faktor) || faktor <= 0) throw new Error(`${name}: ungültige Größe`)
   gruppe.scale.setScalar(faktor)
-  gruppe.position.set(-box.getCenter(new THREE.Vector3()).x * faktor, (eis ? EIS.HUELLE : 0) - box.min.y * faktor, -box.getCenter(new THREE.Vector3()).z * faktor)
+  gruppe.position.set(-box.getCenter(new THREE.Vector3()).x * faktor, (eis ? EIS.HUELLE : 0) - box.min.y * faktor,
+    -box.getCenter(new THREE.Vector3()).z * faktor)
   gruppe.updateMatrixWorld(true)
   if (eis) gruppe.userData.eisLaenge = groesse.z * faktor
   return gruppe
@@ -111,7 +130,8 @@ export function baueFeldFahrzeug(bau: FahrzeugBau, name: FahrzeugName): THREE.Gr
   drehung.add(modell)
   kurs.updateMatrixWorld(true)
   const roh = new THREE.Box3().setFromObject(kurs, true)
-  const skala = FAHRZEUGE[name].LAENGE * FAHRZEUGE[name].SPIEL_SKALA / (name === 'mecha' ? roh.getSize(new THREE.Vector3()).y : roh.getSize(new THREE.Vector3()).z)
+  const skala = FAHRZEUGE[name].LAENGE * FAHRZEUGE[name].SPIEL_SKALA / (name === 'mecha' ? roh.getSize(new THREE.Vector3()).y : roh.getSize(
+    new THREE.Vector3()).z)
   modell.scale.setScalar(skala)
   kurs.updateMatrixWorld(true)
   const box = new THREE.Box3().setFromObject(kurs, true)
