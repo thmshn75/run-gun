@@ -4,7 +4,7 @@ import * as Drei from 'three'
 import { holeRenderer, entferneRenderer } from './renderer'
 import { baueSzene, gibSzeneFrei } from './szene'
 import { DATEIEN_FEHLER, type Welt } from './szene'
-import { passeKameraAn } from './kamera'
+import { passeKameraAn, setzeAnsicht } from './kamera'
 import { leseWasserStufe } from './wasser'
 import { statusZeile, zeigeOberflaeche, versteckeOberflaeche, fuelleLobby, fuelleWerkstatt, fuelleArsenal } from './oberflaeche'
 import { ladeFortschritt, ladeBestlaeufe, ladeWerkstatt, ladeArsenal, bucheMuenzen, merkeSieg } from './speicher'
@@ -12,7 +12,8 @@ import { bricheAb, messBild, messungLaeuft, starteMessung, zeigeMessErgebnis } f
 import { aktualisiereLetzteMessung, speichereLetzteMessung } from './info'
 import { FingerSteuerung } from './steuerung'
 import { PruefDiagnose, SpielLauf, WeltDarstellung } from './lauf'
-import { LEVELS, type Level } from './balance3d'
+import { ANSICHT_D10, BUEHNE, LEVELS, type Level } from './balance3d'
+import { d10Aktiv } from './ansicht'
 import { starteEinheit, type Zustand } from './rechnung'
 import type { SpezialName } from './balance3d'
 import { muenzenFuerLauf, wendeStufenAn, wendeArsenalAn, zaehleBesiegt } from './werkstatt'
@@ -61,21 +62,21 @@ export function direktStart(suche: string): boolean {
 export const TEST_FAHRZEUGE: readonly SpezialName[] = ['humvee', 'haubitze', 'panzer', 'hubschrauber', 'mecha']
 /** Testgelände: Level 1, Säulen fallen schnell (P 10), das gewählte Fahrzeug startet sofort. */
 export function testLevel(): Level { return { ...LEVELS[0], P: 10 } }
-export function laufLevel(n: number, test: SpezialName | null, direkt: boolean): Level {
+export function laufLevel(n: number, test: SpezialName | null, direkt: boolean, d10 = false): Level {
   const basis = test ? testLevel() : LEVELS[n - 1]
-  if (direkt) return basis
-  return wendeArsenalAn(wendeStufenAn(basis, ladeWerkstatt().stufen, test !== null), ladeArsenal().reihenfolge)
+  const level = direkt ? basis : wendeArsenalAn(wendeStufenAn(basis, ladeWerkstatt().stufen, test !== null), ladeArsenal().reihenfolge)
+  return d10 ? { ...level, saeuleSchaden: ANSICHT_D10.SAEULE_SCHADEN } : level
 }
-export function zaehltFuerKonto(testFahrzeug: SpezialName | null, direkt: boolean): boolean { return !testFahrzeug && !direkt }
+export function zaehltFuerKonto(testFahrzeug: SpezialName | null, direkt: boolean, d10 = false): boolean { return !testFahrzeug && !direkt && !d10 }
 export interface LaufGutschrift {
   gutgeschrieben: boolean
   betrag: number
 }
 export function bucheEndeEinmal(stand: LaufGutschrift, levelNr: number, ausgang: 'sieg' | 'niederlage', besiegt: number, testFahrzeug: SpezialName | null,
-  direkt: boolean): number {
+  direkt: boolean, d10 = false): number {
   if (!stand.gutgeschrieben) {
     stand.gutgeschrieben = true
-    stand.betrag = zaehltFuerKonto(testFahrzeug, direkt) ? bucheMuenzen(muenzenFuerLauf(levelNr, ausgang, besiegt)) : 0
+    stand.betrag = zaehltFuerKonto(testFahrzeug, direkt, d10) ? bucheMuenzen(muenzenFuerLauf(levelNr, ausgang, besiegt)) : 0
   }
   return stand.betrag
 }
@@ -142,6 +143,7 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
   let levelNr = 1
   let testFahrzeug: SpezialName | null = null
   let testAusstehend = false
+  let d10 = false
   const direkt = direktStart(location.search)
   let infoOffen = false
   let ergebnisOffen = false
@@ -165,7 +167,7 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
       camera.lookAt(0, 0.95, 0)
       camera.updateProjectionMatrix()
     }
-    else passeKameraAn(camera, innerWidth, innerHeight)
+    else passeKameraAn(camera, innerWidth, innerHeight, d10 ? ANSICHT_D10.KAMERA_SICHTFELD : BUEHNE.KAMERA_SICHTFELD)
     if (welt?.wasser.stufe === 2) welt.wasser.wechsle(2)
   }
   const vorwaermenEffekte = () => {
@@ -226,7 +228,7 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
           lauf.zustand.level.wellen.length)
         zaehleEnde(endeStat, ereignisse, lauf.zustand.T)
         if (ereignisse.some(e=>e.art==='sieg'||e.art==='niederlage')) {
-          bucheEndeEinmal(laufGutschrift, levelNr, lauf.zustand.ergebnis as 'sieg' | 'niederlage', endeStat.besiegt, testFahrzeug, direkt)
+          bucheEndeEinmal(laufGutschrift, levelNr, lauf.zustand.ergebnis as 'sieg' | 'niederlage', endeStat.besiegt, testFahrzeug, direkt, d10)
           if (pruefDiagnose) pruefEnde = jetzt
           finger?.gibFrei()
           finger = null
@@ -234,8 +236,8 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
         }
         if (endeAnzeigeUm !== null && jetzt >= endeAnzeigeUm && lauf.zustand.ergebnis !== 'laeuft') {
           endeAnzeigeUm = null
-          const tafel = endeTafel(lauf.zustand.ergebnis, lauf.zustand.t, lauf.zustand.saeulenIndex, endeStat, laufGutschrift.betrag)
-          const zaehlt = zaehltFuerKonto(testFahrzeug, direkt)
+          const tafel = endeTafel(lauf.zustand.ergebnis, lauf.zustand.t, lauf.zustand.saeulenIndex, endeStat, d10 ? undefined : laufGutschrift.betrag)
+          const zaehlt = zaehltFuerKonto(testFahrzeug, direkt, d10)
           if (lauf.zustand.ergebnis === 'sieg' && zaehlt) {
             const vorher = ladeFortschritt().hoechstesLevel
             if (merkeSieg(levelNr, { zeit: lauf.zustand.t, besiegt: endeStat.besiegt }, LEVELS.length)) tafel.zeilen.push('Neue Bestzeit!')
@@ -412,7 +414,11 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
       letzterFrame = 0
     })
     const starteLauf = (n: number, test: SpezialName | null) => {
-      if(!welt||!renderer||!camera)return
+      if (!welt || !renderer || !camera || !scene) return
+      d10 = d10Aktiv()
+      setzeAnsicht(camera, scene, d10)
+      passeKameraAn(camera, innerWidth, innerHeight, camera.fov)
+      camera.updateMatrixWorld()
       lauf?.gibLaufFrei()
       finger?.gibFrei()
       levelNr = n
@@ -426,12 +432,12 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
       pruefDiagnose = pruefDiagnose ? new PruefDiagnose(new URLSearchParams(location.search).get('vorwaermen') !== '0') : null
       pruefEnde = null
       pruefAngezeigt = false
-      const level = eisPruefLevel(location.search, laufLevel(n, test, direkt))
-      darstellung=new WeltDarstellung(welt,12345,pruefDiagnose??undefined,level)
+      const level = eisPruefLevel(location.search, laufLevel(n, test, direkt, d10))
+      darstellung=new WeltDarstellung(welt,12345,pruefDiagnose??undefined,level,d10 ? ANSICHT_D10.STRECKE_SKALA : 1)
       lauf=new SpielLauf(level,Date.now(),darstellung)
       vorwaermenEffekte()
       pruefEinsatzAusstehend = pruefEinsatz(location.search).length > 0
-      finger=new FingerSteuerung(renderer.domElement,camera)
+      finger = new FingerSteuerung(renderer.domElement, camera, d10 ? 1 : undefined)
       endeStat = { besiegt: 0, maxT: 0 }
       laufGutschrift = { gutgeschrieben: false, betrag: 0 }
       endeAnzeigeUm = null
@@ -442,7 +448,11 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
       eisBilder.length = 0
     }
     const zeigeLobby = () => {
-      if(!welt)return
+      if (!welt || !camera || !scene) return
+      d10 = false
+      setzeAnsicht(camera, scene, d10)
+      passeKameraAn(camera, innerWidth, innerHeight, camera.fov)
+      camera.updateMatrixWorld()
       lauf?.gibLaufFrei()
       lauf = null
       finger?.gibFrei()
@@ -468,7 +478,9 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
       ui.lobby.style.display='block'
     }
     ui.nochmal.addEventListener('click',()=>starteLauf(levelNr,testFahrzeug))
-    ui.weiter.addEventListener('click',()=>starteLauf(Math.min(LEVELS.length,levelNr+1),null))
+    ui.weiter.addEventListener('click', () => {
+      if (zaehltFuerKonto(testFahrzeug, direkt, d10)) starteLauf(Math.min(LEVELS.length, levelNr + 1), null)
+    })
     ui.endeZurueck.addEventListener('click',()=>zeigeLobby())
     ui.messen.disabled = true
     ui.ergebnisse.style.display = 'block'

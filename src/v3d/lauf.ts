@@ -10,6 +10,7 @@ import { setzeSchildText } from './schilder'
 import { Einsatzbilder, type PruefDiagnose } from './einsatzbilder'
 import { ZAHL_HOEHEN, baueHorde, HordeLoecher } from './horde'
 import * as THREE from 'three'
+import { streckeZuWeltZ } from './ansicht'
 
 export { Einsatzbilder, panzerSchusszeiten, PruefDiagnose, type HordeTreffer } from './einsatzbilder'
 export { ZAHL_HOEHEN, HordeGasse, baueHorde, HordeLoecher } from './horde'
@@ -87,7 +88,7 @@ export class BlitzTakt {
 }
 
 // Ein Kernsoldat behält seine Spur und wird hinter der Wand als k Figuren gezeigt.
-export function baueLaufSpuren(soldaten: readonly LaufSoldat[], faktor: number, max = DARSTELLUNG.TRUPPS_MAX): SoldatEintrag[] {
+export function baueLaufSpuren(soldaten: readonly LaufSoldat[], faktor: number, max = DARSTELLUNG.TRUPPS_MAX, streckenSkala = 1): SoldatEintrag[] {
   const gruppen: SoldatEintrag[][] = []
   let anzahl = 0
   const gewicht = Math.max(1, Math.floor(faktor))
@@ -104,7 +105,7 @@ export function baueLaufSpuren(soldaten: readonly LaufSoldat[], faktor: number, 
     const gruppe: SoldatEintrag[] = []
     for (let j = 0; j < kopien; j++) gruppe.push({
       x: startX + seitweg + (j - (kopien - 1) / 2) * .35 * s.aufklappen,
-      z: -s.pos, dreh: 0, bewegung: 'laufen',
+      z: streckeZuWeltZ(s.pos, streckenSkala), dreh: 0, bewegung: 'laufen',
       phase: (s.phase + j) % FIGUREN.SOLDAT_PHASENGRUPPEN,
     })
     gruppen.push(gruppe)
@@ -355,7 +356,9 @@ export class WeltDarstellung implements LaufDarstellung {
   private blockZuordnung: number[] = []
   private saeulenZiele: number[] = []
   private letzteZahlZeit = -Infinity
-  constructor(welt: Welt, seed = 12345, pruefDiagnose?: PruefDiagnose, level: Level = LEVELS[0]) {
+  private readonly streckenSkala: number
+  constructor(welt: Welt, seed = 12345, pruefDiagnose?: PruefDiagnose, level: Level = LEVELS[0], streckenSkala = 1) {
+    this.streckenSkala = streckenSkala
     this.welt=welt
     const ziele = saeulenZiele(level, 0, welt.miniaturen, welt.saeulen.length)
     welt.saeulen.forEach((saeule, i) => {
@@ -365,7 +368,7 @@ export class WeltDarstellung implements LaufDarstellung {
     })
     this.zufallZustand = seed >>> 0
     this.fallSoldaten = new SoldatenMasse(welt.soldatBau, DARSTELLUNG.FALL_SOLDATEN_MAX)
-    this.einsatz = new Einsatzbilder(welt)
+    this.einsatz = new Einsatzbilder(welt, streckenSkala)
     this.einsatz.pruefDiagnose = pruefDiagnose
     this.bossOriginal = originalBossFarben(welt.miniboss.objekt)
     this.eliteBasisY = welt.eliteboss.objekt.position.y
@@ -532,7 +535,10 @@ export class WeltDarstellung implements LaufDarstellung {
     if (stand?.ergebnis === 'niederlage') this.welt.zombieMasse.gruppe.position.z = this.niederlageHordeZ + 4 * Math.min(1,
       (this.uhr - this.niederlageSeit) / 1.5)
     this.welt.eis.aktualisiere(dt, this.bild)
-    if (this.letzterStand) this.aktualisiereHorde(this.letzterStand.z)
+    if (stand) {
+      if (this.streckenSkala !== 1) this.uebertrageEinschlaege(stand)
+      this.aktualisiereHorde(stand)
+    }
   }
   private aktualisiereHorde(z: Zustand): number {
     const zombies = z.y <= 0 && z.ergebnis !== 'niederlage' ? 0 : Math.min(DARSTELLUNG.HORDE_MAX, Math.ceil(z.Z))
@@ -556,8 +562,17 @@ export class WeltDarstellung implements LaufDarstellung {
     if (neu.zustand !== alt.zustand) this.welt.miniboss.spiele(neu.clip, neu.einmal)
     this.bossStand = neu
     this.welt.miniboss.objekt.visible = neu.sichtbar
-    this.welt.miniboss.objekt.position.z = neu.z
+    this.welt.miniboss.objekt.position.z = streckeZuWeltZ(-neu.z, this.streckenSkala)
     this.miniBalken.objekt.visible = neu.balken
+  }
+  private uebertrageEinschlaege(z: Zustand): void {
+    const treffListe = this.einsatz.nimmTreffer()
+    if (!treffListe.length) return
+    const sichtbar = z.y <= 0 && z.ergebnis !== 'niederlage' ? 0 : Math.min(DARSTELLUNG.HORDE_MAX, Math.ceil(z.Z))
+    if (!this.basisLaenge) this.basisLaenge = baueHorde(sichtbar, this.loecher.indizes, this.einsatz.gasse).basisLaenge
+    const gruppenZ = this.welt.zombieMasse.gruppe.position.z
+    for (const treffer of treffListe) this.loecher.treffer(sichtbar, gruppenZ, treffer.punkt, treffer.menge, treffer.radius, this.basisLaenge,
+      this.einsatz.gasse)
   }
   zeige(z: Zustand, trupps: ReadonlyMap<Trupp, Sicht>, ereignisse: Ereignis[], dt: number, x: number): void {
     this.letzterStand = { z, trupps, x }
@@ -568,13 +583,12 @@ export class WeltDarstellung implements LaufDarstellung {
     this.uhr += dt
     this.bossListe[0] = w.miniboss.objekt.visible ? this.bossPunkte[0].copy(w.miniboss.objekt.position).add(this.bossZiel.set(0, 1.5, 0)) : undefined
     this.bossListe[1] = w.eliteboss.objekt.visible ? this.bossPunkte[1].copy(w.eliteboss.objekt.position).add(this.bossZiel.set(0, 1.5, 0)) : undefined
-    this.einsatz.abgleichen(z, ereignisse, dt, this.bossListe[0] ?? this.bossListe[1], this.bossListe)
+    const horde = w.zombieMasse.gruppe
+    if (z.ergebnis === 'niederlage' && this.niederlageSeit === -Infinity) this.niederlageHordeZ = horde.position.z
+    horde.position.z = z.ergebnis === 'niederlage' ? this.niederlageHordeZ : streckeZuWeltZ(z.y, this.streckenSkala)
+    this.einsatz.abgleichen(z, ereignisse, dt, this.bossListe[0] ?? this.bossListe[1], this.bossListe, horde.position.z)
     this.loecher.schritt(dt)
-    const zombiesSichtbar = z.y <= 0 && z.ergebnis !== 'niederlage' ? 0 : Math.min(DARSTELLUNG.HORDE_MAX, Math.ceil(z.Z))
-    const treffListe = this.einsatz.nimmTreffer()
-    if (treffListe.length && !this.basisLaenge) this.basisLaenge = baueHorde(zombiesSichtbar, this.loecher.indizes, this.einsatz.gasse).basisLaenge
-    for (const treffer of treffListe) this.loecher.treffer(zombiesSichtbar, -z.y, treffer.punkt, treffer.menge, treffer.radius, this.basisLaenge,
-      this.einsatz.gasse)
+    this.uebertrageEinschlaege(z)
     if (z.kAktuell !== this.letzterFaktor) {
       this.letzterFaktor = z.kAktuell
       setzeSchildText(w.wand, { breite: 2 * BUEHNE.MITTE_HALB, hoehe: BUEHNE.WAND_HOEHE, text: wandText(z), farbe: BUEHNE.WAND_FARBE })
@@ -598,7 +612,7 @@ export class WeltDarstellung implements LaufDarstellung {
     this.truppeZahl.setze(z.T, t)
     this.truppeZahl.objekt.position.set(x, 2.8, 1)
     this.frontZahl.setze(z.F, t)
-    this.frontZahl.objekt.position.set(0, ZAHL_HOEHEN.front, Math.min(-1, -z.y + 2.5))
+    this.frontZahl.objekt.position.set(0, ZAHL_HOEHEN.front, streckeZuWeltZ(Math.max(1, z.y - 2.5), this.streckenSkala))
     const formation = Math.min(DARSTELLUNG.FORMATION_MAX, Math.floor(z.T))
     const schiesst = formationsBewegung(ereignisse) === 'schiessen'
     this.drehAnteil = THREE.MathUtils.clamp(this.drehAnteil + (schiesst ? 1 : -1) * dt / .3, 0, 1)
@@ -629,7 +643,7 @@ export class WeltDarstellung implements LaufDarstellung {
       this.letzteF = front
       this.letzteFrontBewegung = frontBewegung
     }
-    w.front.gruppe.position.z = Math.min(-3.1,-z.y+1.5)
+    w.front.gruppe.position.z = streckeZuWeltZ(Math.max(3.1, z.y - 1.5), this.streckenSkala)
     let soldatNeuBild = 0
     if (frontBewegung === 'schiessen' && front > 0) {
       this.frontBlitzRest += dt * DARSTELLUNG.FRONT_BLITZE_PRO_SEKUNDE
@@ -680,12 +694,12 @@ export class WeltDarstellung implements LaufDarstellung {
       this.figurFaktor = Math.max(this.figurFaktor, spurFaktor(laufSoldaten))
       this.faktorZeit = t
     }
-    const sichtbar = baueLaufSpuren(laufSoldaten, this.figurFaktor)
+    const sichtbar = baueLaufSpuren(laufSoldaten, this.figurFaktor, DARSTELLUNG.TRUPPS_MAX, this.streckenSkala)
     const frische = laufSoldaten.filter(s => s.aufklappen < 1)
     this.aufblenden.forEach((sprite, i) => {
       const soldat = frische[i]
       sprite.visible = !!soldat
-      if (soldat) sprite.position.set(soldat.x, 3.2, -soldat.pos)
+      if (soldat) sprite.position.set(soldat.x, 3.2, streckeZuWeltZ(soldat.pos, this.streckenSkala))
     })
     const key = sichtbar.map(e=>`${e.x},${e.z},${e.phase}`).join(';')
     if (key !== this.letzteTrupps) {
@@ -693,11 +707,9 @@ export class WeltDarstellung implements LaufDarstellung {
       this.letzteTrupps = key
     }
     const zombies = this.aktualisiereHorde(z)
-    if (z.ergebnis === 'niederlage' && this.niederlageSeit === -Infinity) this.niederlageHordeZ = w.zombieMasse.gruppe.position.z
-    w.zombieMasse.gruppe.position.z=z.ergebnis === 'niederlage' ? this.niederlageHordeZ : -z.y
     this.hordeZahl.objekt.visible=z.y>0&&z.Z>0
     if (this.hordeZahl.objekt.visible) this.hordeZahl.setze(z.Z,t)
-    this.hordeZahl.objekt.position.set(FIGUREN.ZOMBIE_X_MAX+.6,ZAHL_HOEHEN.horde,-z.y+1)
+    this.hordeZahl.objekt.position.set(FIGUREN.ZOMBIE_X_MAX+.6, ZAHL_HOEHEN.horde, streckeZuWeltZ(z.y - 1, this.streckenSkala))
     this.aktualisiereBoss(z)
     if (ereignisse.some(e => e.art === 'bossTreffer' && e.boss === 'miniBoss') && this.uhr - this.letzterBossBlitz >= 1 / 3) {
       this.letzterBossBlitz = this.uhr
@@ -714,7 +726,7 @@ export class WeltDarstellung implements LaufDarstellung {
     const spalten=Math.floor((FIGUREN.ZOMBIE_X_MAX-FIGUREN.ZOMBIE_X_MIN)/FIGUREN.ZOMBIE_SPALTENABSTAND)+1
     if(this.eliteTodSeit===-Infinity){
       w.eliteboss.objekt.visible=eliteLebt
-      w.eliteboss.objekt.position.z=-z.y-(zombies?Math.ceil(zombies/spalten)*FIGUREN.ZOMBIE_REIHENABSTAND+2:0)
+      w.eliteboss.objekt.position.z=streckeZuWeltZ(z.y, this.streckenSkala)-(zombies?Math.ceil(zombies/spalten)*FIGUREN.ZOMBIE_REIHENABSTAND+2:0)
     }
     this.eliteBalken.objekt.visible=w.eliteboss.objekt.visible&&this.eliteTodSeit===-Infinity
     this.aktualisiereElite()

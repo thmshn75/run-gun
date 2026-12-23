@@ -1,3 +1,4 @@
+import { d10Aktiv, speichereD10 } from './ansicht'
 import { baueInfo } from './info'
 import { WERKSTATT, type WerkstattArt } from './balance3d'
 import { kaufe, ladeWerkstatt, ladeArsenal, speichereArsenal, standardArsenal } from './speicher'
@@ -143,6 +144,13 @@ export function fuelleLobby(lobby: HTMLDivElement, stand: LobbyStand, spiele: (l
     testSchalter.textContent = `${offen ? '▾' : '▸'} TESTGELÄNDE`
     testSchalter.setAttribute('aria-expanded', String(offen))
   })
+  const ansichtText = () => `NEUE ANSICHT: ${d10Aktiv() ? 'AN' : 'AUS'}`
+  const ansicht = knopf(ansichtText(), { position: 'static', fontSize: '13px', gridColumn: '1 / -1' })
+  ansicht.addEventListener('click', () => {
+    speichereD10(!d10Aktiv())
+    ansicht.textContent = ansichtText()
+  })
+  test.append(ansicht)
   for (const name of stand.fahrzeuge) {
     const b = knopf(name.toLocaleUpperCase('de-DE'), { position: 'static', fontSize: '13px' })
     b.dataset.fahrzeug = name

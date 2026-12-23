@@ -1,4 +1,4 @@
-import { LEVELS } from '../src/v3d/balance3d.ts'
+import { ANSICHT_D10, LEVELS } from '../src/v3d/balance3d.ts'
 import { neuerLauf, schritt } from '../src/v3d/rechnung.ts'
 import { leereStufen, muenzenFuerLauf, wendeArsenalAn, wendeStufenAn, zaehleBesiegt } from '../src/v3d/werkstatt.ts'
 import { WERKSTATT } from '../src/v3d/balance3d.ts'
@@ -73,14 +73,7 @@ const profile = [
 ]
 for (const profil of profile) for (const [i, basis] of LEVELS.entries()) {
   const level = wendeStufenAn(basis, profil.stufen)
-  let passiv = 0, spielweisen = 0, beste = 0, besteMuenzen = 0
-  for (let s = 1; s <= 20; s++) if (spiele(level, i + 1, 'passiv', 0, s).sieg) passiv++
-  for (const art of ['rhythmus', 'rhythmusSaeule'] as const) for (let S = 10; S <= 150; S += 10) {
-    let siege = 0, muenzen = 0
-    for (let s = 1; s <= 20; s++) { const ergebnis = spiele(level, i + 1, art, S, s); if (ergebnis.sieg) siege++; muenzen += ergebnis.muenzen }
-    if (siege >= 15) spielweisen++
-    if (siege > beste || siege === beste && muenzen / 20 > besteMuenzen) { beste = siege; besteMuenzen = muenzen / 20 }
-  }
+  const { passiv, spielweisen, beste, besteMuenzen } = werteProfilAus(level, i + 1)
   console.log(`Profil ${profil.name} · Level ${i + 1}: passiv ${passiv}/20 · gewinnende Spielweisen ${spielweisen}/30 · beste ${beste}/20 · Ø Münzen ${besteMuenzen.toFixed(1)}/Lauf`)
   if (profil.name === 'alle Stufen voll' && (spielweisen < basisGewinner[i] || passiv >= 1)) console.log(`Profil Hinweis Level ${i + 1}: ${spielweisen < basisGewinner[i] ? 'weniger gewinnende Spielweisen' : ''}${spielweisen < basisGewinner[i] && passiv >= 1 ? ', ' : ''}${passiv >= 1 ? 'passiv gewinnt' : ''}`)
 }
@@ -107,4 +100,23 @@ for (const [nr, stufe] of [[1, 0], [5, 1], [10, 3]] as const) for (const profil 
     beste = Math.max(beste, siege)
   }
   console.log(`Profil Arsenal ${profil.name} · Level ${nr} · Stufe ${stufe}: passiv ${passiv}/20 · gewinnende Spielweisen ${spielweisen}/30 · beste ${beste}/20`)
+}
+
+
+function werteProfilAus(level: typeof LEVELS[number], nr: number) {
+  let passiv = 0, spielweisen = 0, beste = 0, besteMuenzen = 0
+  for (let s = 1; s <= 20; s++) if (spiele(level, nr, 'passiv', 0, s).sieg) passiv++
+  for (const art of ['rhythmus', 'rhythmusSaeule'] as const) for (let S = 10; S <= 150; S += 10) {
+    let siege = 0, muenzen = 0
+    for (let s = 1; s <= 20; s++) { const ergebnis = spiele(level, nr, art, S, s); if (ergebnis.sieg) siege++; muenzen += ergebnis.muenzen }
+    if (siege >= 15) spielweisen++
+    if (siege > beste || siege === beste && muenzen / 20 > besteMuenzen) { beste = siege; besteMuenzen = muenzen / 20 }
+  }
+  return { passiv, spielweisen, beste, besteMuenzen }
+}
+
+for (const [i, basis] of LEVELS.entries()) {
+  const level = { ...basis, saeuleSchaden: ANSICHT_D10.SAEULE_SCHADEN }
+  const { passiv, spielweisen, beste, besteMuenzen } = werteProfilAus(level, i + 1)
+  console.log(`Profil D10 Säulen 0,6 · Level ${i + 1}: passiv ${passiv}/20 · gewinnende Spielweisen ${spielweisen}/30 · beste ${beste}/20 · Ø Münzen ${besteMuenzen.toFixed(1)}/Lauf`)
 }

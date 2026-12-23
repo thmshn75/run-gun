@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { STEUERUNG } from './balance3d'
 
 export function fingerWeltX(clientX: number, clientY: number, rect: Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>,
-  camera: THREE.PerspectiveCamera): number {
+  camera: THREE.PerspectiveCamera, verstaerkung: number = STEUERUNG.VERSTAERKUNG): number {
   const links = rect.left + STEUERUNG.RANDRESERVE_PT
   const rechts = rect.left + rect.width - STEUERUNG.RANDRESERVE_PT
   const x = Math.max(links, Math.min(rechts, clientX))
@@ -17,7 +17,7 @@ export function fingerWeltX(clientX: number, clientY: number, rect: Pick<DOMRect
   const line = new THREE.Vector3(0, 0, 0).project(camera)
   ray.setFromCamera(new THREE.Vector2(ndc.x, line.y), camera)
   ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)
-  const welt = Math.max(STEUERUNG.MIN_X, Math.min(STEUERUNG.MAX_X, hit.x * STEUERUNG.VERSTAERKUNG))
+  const welt = Math.max(STEUERUNG.MIN_X, Math.min(STEUERUNG.MAX_X, hit.x * verstaerkung))
   if (clientX <= links) return STEUERUNG.MIN_X
   if (clientX >= rechts) return STEUERUNG.MAX_X
   return welt
@@ -35,9 +35,11 @@ export class FingerSteuerung {
   ziel: number | null = null
   private canvas: HTMLCanvasElement
   private camera: THREE.PerspectiveCamera
-  constructor(canvas: HTMLCanvasElement, camera: THREE.PerspectiveCamera) {
+  private readonly verstaerkung: number
+  constructor(canvas: HTMLCanvasElement, camera: THREE.PerspectiveCamera, verstaerkung: number = STEUERUNG.VERSTAERKUNG) {
     this.canvas = canvas
     this.camera = camera
+    this.verstaerkung = verstaerkung
     canvas.addEventListener('pointerdown', this.down)
     canvas.addEventListener('pointermove', this.move)
     canvas.addEventListener('pointerup', this.weg)
@@ -58,7 +60,7 @@ export class FingerSteuerung {
     this.move(e)
   }
   private move = (e: PointerEvent) => {
-    if (e.pointerId === this.id) this.ziel = fingerWeltX(e.clientX, e.clientY, this.canvas.getBoundingClientRect(), this.camera)
+    if (e.pointerId === this.id) this.ziel = fingerWeltX(e.clientX, e.clientY, this.canvas.getBoundingClientRect(), this.camera, this.verstaerkung)
   }
   private weg = (e: PointerEvent) => { if (e.pointerId === this.id) this.verwerfe() }
   private captureVerloren = (e: PointerEvent) => {

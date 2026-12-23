@@ -6,7 +6,7 @@ import type { FahrzeugBau } from '../src/v3d/fahrzeuge'
 import { MessBotSteuerung } from '../src/v3d/messung'
 import { bossFreieAufstellung } from '../src/v3d/bosse'
 import { saeulenBlick } from '../src/v3d/lauf'
-import { BUEHNE, DARSTELLUNG, EIS, FAHRZEUGE, FIGUREN, LEVELS, type FahrzeugName } from '../src/v3d/balance3d'
+import { ANSICHT_D10, BUEHNE, DARSTELLUNG, EIS, FAHRZEUGE, FIGUREN, LEVELS, type FahrzeugName } from '../src/v3d/balance3d'
 import { statusZeile } from '../src/v3d/oberflaeche'
 import { EisEffekte } from '../src/v3d/eis'
 import { startePruefEinsatz } from '../src/v3d/einstieg'
@@ -43,7 +43,7 @@ function baueWeltAttrappe() {
   const vorlage=new THREE.Group(),fahrzeugGeometrie=new THREE.BoxGeometry(2,2,9.8),fahrzeugMaterial=new THREE.MeshStandardMaterial()
   vorlage.add(new THREE.Mesh(fahrzeugGeometrie,fahrzeugMaterial))
   const bau: FahrzeugBau={geometrien:[fahrzeugGeometrie],material:fahrzeugMaterial,laenge:9.8,vorlage,gibFrei(){}}
-  const welt={scene,camera,bemalungen:[new THREE.Texture(),new THREE.Texture()],wasser:{} as Welt['wasser'],zombieBau,zombieMasse,nahaufnahme:false,soldatNahaufnahme:false,soldatBau,truppe,laufTrupp,front,laufGruppen:[truppe.gruppe,laufTrupp.gruppe,front.gruppe,zombieMasse.gruppe],plusSchilder:[],wand,saeulen,miniaturen,saeulenBloecke,saeulenSchilder,eis,miniboss,eliteboss,fahrzeuge:{panzer:bau,haubitze:bau}} as Welt
+  const welt={scene,camera,bemalungen:[new THREE.Texture(),new THREE.Texture()],wasser:{} as Welt['wasser'],zombieBau,zombieMasse,nahaufnahme:false,soldatNahaufnahme:false,soldatBau,truppe,laufTrupp,front,laufGruppen:[truppe.gruppe,laufTrupp.gruppe,front.gruppe,zombieMasse.gruppe],plusSchilder:[],wand,saeulen,miniaturen,saeulenBloecke,saeulenSchilder,eis,miniboss,eliteboss,fahrzeuge:{panzer:bau,haubitze:bau,hubschrauber:bau}} as Welt
   return {welt,miniSpiele,bossMaterial,namenBreiten,raume:()=>vi.unstubAllGlobals()}
 }
 
@@ -56,6 +56,69 @@ function laufe(ziel: number, dauer=10) {
   return {lauf,gezeigt,ausgesandt,einheiten}
 }
 describe('3D-Lauf',()=>{
+  it('verschiebt Front, Frontzahl, Helikopterkreis und Haubitzeneinschlag auf die D10-Strecke', () => {
+    const bild = (skala: number) => {
+      const { welt, raume } = baueWeltAttrappe()
+      const anzeige = new WeltDarstellung(welt, 1, undefined, LEVELS[0], skala)
+      try {
+        const z = neuerLauf(LEVELS[0], 1)
+        z.y = 40
+        z.Z = 600
+        z.F = 20
+        const heli = starteEinheit(z, 'hubschrauber')
+        heli.verstrichen = 2
+        const haubitze = starteEinheit(z, 'haubitze')
+        haubitze.verstrichen = 2
+        anzeige.zeige(z, new Map(), [{ art: 'spezialTreffer', einheit: 'haubitze', menge: 1, t: 0 }], .1, 0)
+        return {
+          front: welt.front.gruppe.position.z,
+          frontZahl: welt.scene.children.find(o => o instanceof THREE.Mesh && o.position.x === 0 && o.position.y === ZAHL_HOEHEN.front
+            && o.position.z < 0)!.position.z,
+          kreis: welt.scene.getObjectByName('einsatz-hubschrauber')!.position.z,
+          einschlag: anzeige.einsatz.letzteZiele(haubitze)[0].z,
+        }
+      } finally { anzeige.gibFrei(); raume() }
+    }
+    const aus = bild(1), an = bild(ANSICHT_D10.STRECKE_SKALA)
+    expect(an.front).toBe(-38.5 * .75)
+    expect(an.frontZahl).toBe(-37.5 * .75)
+    expect(an.kreis).toBeCloseTo(aus.kreis * .75)
+    expect(an.einschlag - aus.einschlag).toBeCloseTo(10)
+  })
+
+  it('entfernt die getroffene Figur bei y = 40 auch in der Niederlage im Umkreis von 0,5 m', () => {
+    for (const niederlage of [false, true]) {
+      const { welt, raume } = baueWeltAttrappe()
+      const anzeige = new WeltDarstellung(welt, 1, undefined, LEVELS[0], ANSICHT_D10.STRECKE_SKALA)
+      try {
+        const setze = vi.spyOn(welt.zombieMasse, 'setze')
+        const treffer = vi.spyOn(anzeige.einsatz, 'nimmTreffer')
+        const z = neuerLauf(LEVELS[0], 1)
+        z.Z = 100
+        z.y = 40
+        anzeige.zeige(z, new Map(), [], .1, 0)
+        expect(welt.zombieMasse.gruppe.position.z).toBe(-30)
+        if (niederlage) {
+          z.y = 0
+          z.ergebnis = 'niederlage'
+          anzeige.zeige(z, new Map(), [], .1, 0)
+          anzeige.nachlauf(.75)
+          expect(welt.zombieMasse.gruppe.position.z).toBeCloseTo(-28)
+        }
+        const vor = setze.mock.lastCall![0]
+        const figur = vor[30]
+        const gruppenZ = welt.zombieMasse.gruppe.position.z + (niederlage ? 4 * .15 / 1.5 : 0)
+        const punkt = new THREE.Vector3(figur.x + .05, 0, figur.z + gruppenZ)
+        treffer.mockReturnValueOnce([{ punkt, menge: 1, radius: .5 }])
+        if (niederlage) anzeige.nachlauf(.15)
+        else anzeige.zeige(z, new Map(), [], .15, 0)
+        const nach = setze.mock.lastCall![0]
+        const fehlt = vor.filter(alt => !nach.some(neu => neu.x === alt.x && neu.z === alt.z))
+        expect(fehlt).toHaveLength(1)
+        expect(Math.hypot(fehlt[0].x - punkt.x, fehlt[0].z + welt.zombieMasse.gruppe.position.z - punkt.z)).toBeLessThan(.5)
+      } finally { anzeige.gibFrei(); raume() }
+    }
+  })
   it('setzt den Blitz zehn Zentimeter vor die echte Mündung',()=>{
     const pruefung={muendung:[.2,1.6,-.7],laufrichtung:[0,0,-1]}
     for(const dreh of [0,.4]){

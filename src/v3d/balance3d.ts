@@ -200,6 +200,16 @@ export const FIGUREN = {
 
 // Aus src/style.css (env(safe-area-inset-*), touch-action: none) und
 // src/systems/safeArea.ts (CSS-Pixel); die Randgeste braucht 24 pt Reserve.
+export const ANSICHT_D10 = {
+  KAMERA_SICHTFELD: 23,
+  KAMERA_POSITION: [0, 25, 38] as const,
+  KAMERA_NEIGUNG: 25,
+  DUNST_NAH: 70,
+  DUNST_FERN: 180,
+  STRECKE_SKALA: 0.75,
+  SAEULE_SCHADEN: 0.6,
+} as const
+
 export const STEUERUNG = { RANDRESERVE_PT: 24, VERSTAERKUNG: 1.6, MIN_X: -3, MAX_X: 3, MAX_M_PRO_S: 40 } as const
 export const EIS = { HUELLE: .3, MASSSTAB: .8, INNEN_X: 3.6, LUECKE: 4, SPLITTER_POOL: 80 } as const
 export const DARSTELLUNG = { FORMATION_MAX: 30, TRUPPS_MAX: 50, FRONT_MAX: 40, HORDE_MAX: 600, LOCH_HEILEN_S: .25, LOCH_STANDZEIT_S: 2, LOECHER_MAX: 150,

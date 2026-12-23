@@ -1,13 +1,27 @@
 import * as THREE from 'three'
-import { BUEHNE } from './balance3d'
+import { ANSICHT_D10, BUEHNE } from './balance3d'
 
-export function passeKameraAn(camera: THREE.PerspectiveCamera, breite: number, hoehe: number): void {
+export function passeKameraAn(camera: THREE.PerspectiveCamera, breite: number, hoehe: number, sichtfeld: number = BUEHNE.KAMERA_SICHTFELD): void {
   const aspekt = breite / hoehe
   camera.aspect = aspekt
   camera.fov = aspekt < BUEHNE.REFERENZ_ASPEKT
-    ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(BUEHNE.KAMERA_SICHTFELD / 2)) * BUEHNE.REFERENZ_ASPEKT / aspekt))
-    : BUEHNE.KAMERA_SICHTFELD
+    ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(sichtfeld / 2)) * BUEHNE.REFERENZ_ASPEKT / aspekt))
+    : sichtfeld
   camera.updateProjectionMatrix()
+}
+
+export function setzeAnsicht(camera: THREE.PerspectiveCamera, scene: THREE.Scene, an: boolean): void {
+  const ansicht = an ? ANSICHT_D10 : BUEHNE
+  camera.position.set(ansicht.KAMERA_POSITION[0], ansicht.KAMERA_POSITION[1], ansicht.KAMERA_POSITION[2])
+  camera.rotation.set(-THREE.MathUtils.degToRad(ansicht.KAMERA_NEIGUNG), 0, 0)
+  camera.fov = ansicht.KAMERA_SICHTFELD
+  if (scene.fog instanceof THREE.Fog) {
+    scene.fog.near = ansicht.DUNST_NAH
+    scene.fog.far = ansicht.DUNST_FERN
+    scene.fog.color.set(BUEHNE.DUNST_FARBE)
+  } else {
+    scene.fog = new THREE.Fog(BUEHNE.DUNST_FARBE, ansicht.DUNST_NAH, ansicht.DUNST_FERN)
+  }
 }
 
 export function baueKamera(breite: number, hoehe: number): THREE.PerspectiveCamera {

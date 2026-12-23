@@ -6,6 +6,7 @@ import { baueFeldFahrzeug } from './fahrzeuge'
 import { MECHA_ACHSEN, mechaPose } from './mecha'
 import { HordeGasse, baueHorde } from './horde'
 import * as THREE from 'three'
+import { streckeZuWeltZ } from './ansicht'
 
 function letztePhase(ablauf: Ablauf, art: Ablauf[number]['art']) { return [...ablauf].reverse().find(phase => phase.art === art) }
 export function panzerSchusszeiten(ablauf: Ablauf): {
@@ -166,7 +167,9 @@ export class Einsatzbilder {
   private wegwerf = new THREE.Vector3()
   private rotorUhr = 0
   readonly gasse = new HordeGasse()
-  constructor(welt: Welt) {
+  private readonly streckenSkala: number
+  constructor(welt: Welt, streckenSkala = 1) {
+    this.streckenSkala = streckenSkala
     this.welt = welt
     this.raketen.count = 0
     welt.scene.add(this.explosionen.objekt, this.blitze.objekt, this.rauch.objekt, this.raketen)
@@ -201,9 +204,9 @@ export class Einsatzbilder {
     const x = (links ? -1 : 1) * (rakete ? .7 : 1.15) + (rakete ? (nummer % 2 ? .1 : -.1) : 0)
     return stand.gruppe.localToWorld(new THREE.Vector3(x, rakete ? 3.95 : 2.65, rakete ? -.35 : -1.15))
   }
-  private starteRaketen(stand: FeldStand, z: Zustand, menge: number): void {
+  private starteRaketen(stand: FeldStand, z: Zustand, menge: number, gruppenZ: number): void {
     const tiefe = this.schussTiefe(z, true)
-    const ziel = new THREE.Vector3((this.zufall() - .5) * 2.5, .2, -z.y - tiefe)
+    const ziel = new THREE.Vector3((this.zufall() - .5) * 2.5, .2, gruppenZ - tiefe)
     for (let i = 0; i < 4; i++) {
       const slot = this.raketenFlug.findIndex(r => r === null)
       const punkt = ziel.clone().add(new THREE.Vector3((i % 2 ? 1 : -1) * .55, 0, i < 2 ? -.5 : .5))
@@ -358,7 +361,13 @@ export class Einsatzbilder {
       if (stand.abgang >= dauer) this.entferne(a, stand)
     }
   }
-  abgleichen(z: Zustand, ereignisse: readonly Ereignis[], dt: number, bossPunkt?: THREE.Vector3, bossPunkte?: readonly (THREE.Vector3 | undefined)[]): void {
+  private erweitereGasse(bugZ: number, gruppenZ: number): void {
+    // Die Rückrechnung nutzt Kern-Einheiten, das Hordenraster behält seine Weltmeter.
+    const tiefe = (gruppenZ - bugZ) / this.streckenSkala
+    this.gasse.erweitere(streckeZuWeltZ(tiefe, this.streckenSkala))
+  }
+  abgleichen(z: Zustand, ereignisse: readonly Ereignis[], dt: number, bossPunkt?: THREE.Vector3, bossPunkte?: readonly (THREE.Vector3 | undefined)[],
+    gruppenZ = streckeZuWeltZ(z.y, this.streckenSkala)): void {
     this.gasse.schritt(dt, ereignisse.some(e => e.art === 'welle'))
     for (const a of z.aktiv) {
       if (!this.fahrzeuge.has(a)) {
@@ -373,7 +382,8 @@ export class Einsatzbilder {
         gruppe.position.set(offsetX, name === 'hubschrauber' ? 9 : 0, 10)
         this.welt.scene.add(gruppe)
         this.welt.laufGruppen.push(gruppe)
-        const halt1 = name === 'mecha' ? (-5 - Math.max(5, z.y)) / 2 : -5 - FAHRZEUGE[name].LAENGE * FAHRZEUGE[name].SPIEL_SKALA / 2 - 1
+        const halt1 = streckeZuWeltZ(name === 'mecha' ? (5 + Math.max(5, z.y)) / 2
+          : 5 + FAHRZEUGE[name].LAENGE * FAHRZEUGE[name].SPIEL_SKALA / 2 + 1, this.streckenSkala)
         const phase = phaseBei(a, a.verstrichen)
         const geplant = name === 'panzer' ? panzerSchusszeiten(a.ablauf).filter(s => s.zeit <= a.verstrichen + 1e-9).length : 0
         const stand: FeldStand = { gruppe, name, halt1, abgang: -1, schuss: geplant, schussUhr: 0, rest: 0, offsetX, kreisVersatz, bossSchuss: 0,
@@ -399,7 +409,7 @@ export class Einsatzbilder {
         this.setzeMecha(stand, phase.art === 'fahrt' && letzteFahrt && fahrtenVorher > 0 ? -phase.lokal : phase.lokal, phase.art === 'fahrt')
       } else if (stand.name === 'hubschrauber') {
         const theta = 2 * Math.PI * phase.lokal / FAHRZEUGE.hubschrauber.KREIS_S + stand.kreisVersatz
-        const mitte = -z.y - 5, r = FAHRZEUGE.hubschrauber.KREIS_RADIUS
+        const mitte = streckeZuWeltZ(z.y + 5, this.streckenSkala), r = FAHRZEUGE.hubschrauber.KREIS_RADIUS
         if (phase.art === 'fahrt') {
           stand.gruppe.position.set(THREE.MathUtils.lerp(0, r * Math.cos(stand.kreisVersatz), phase.anteil),
             THREE.MathUtils.lerp(9, FAHRZEUGE.hubschrauber.FLUGHOEHE, phase.anteil),
@@ -420,21 +430,22 @@ export class Einsatzbilder {
             const sichtbar = z.y <= 0 ? 0 : Math.min(DARSTELLUNG.HORDE_MAX, Math.ceil(z.Z))
             const aufstellung = baueHorde(sichtbar, new Set()).eintraege
             const tiefe = aufstellung.length ? -Math.min(...aufstellung.map(e => e.z)) : 0
-            stand.schneiseZ = -z.y - tiefe - 4
+            stand.schneiseZ = gruppenZ - tiefe - 4
           }
           stand.gruppe.position.z = THREE.MathUtils.lerp(stand.halt1, stand.schneiseZ, phase.anteil)
           if (!stand.gasseBegonnen) {
             this.gasse.beginne(stand.offsetX, FAHRZEUGE.humvee.SCHNEISE_HALB)
             stand.gasseBegonnen = true
           }
-          this.gasse.erweitere(stand.gruppe.position.z - FAHRZEUGE.humvee.LAENGE * FAHRZEUGE.humvee.SPIEL_SKALA / 2 + z.y)
+          this.erweitereGasse(stand.gruppe.position.z - FAHRZEUGE.humvee.LAENGE * FAHRZEUGE.humvee.SPIEL_SKALA / 2, gruppenZ)
         }
       } else if (stand.name === 'haubitze') stand.gruppe.position.z = phase.art === 'fahrt' && letzteFahrt && fahrtenVorher > 0
         ? THREE.MathUtils.lerp(stand.halt1, 10, phase.anteil) : phase.art === 'fahrt' ? THREE.MathUtils.lerp(10, stand.halt1, phase.anteil) : stand.halt1
       else {
         if (vorher.some(p => p.art === 'feuer') && stand.halt2 === undefined) {
-          const ziel = -(5 + Math.max(0, z.y - 5) / 2)
-          stand.halt2 = ziel <= stand.halt1 - 2 ? ziel : stand.halt1
+          const ziel = 5 + Math.max(0, z.y - 5) / 2
+          const halt1 = -stand.halt1 / this.streckenSkala
+          stand.halt2 = streckeZuWeltZ(ziel >= halt1 + 2 ? ziel : halt1, this.streckenSkala)
         }
         if (phase.art === 'fahrt' && fahrtenVorher === 0) stand.gruppe.position.z = THREE.MathUtils.lerp(10, stand.halt1, phase.anteil)
         else if (phase.art === 'fahrt' && fahrtenVorher === 1) stand.gruppe.position.z = THREE.MathUtils.lerp(stand.halt1, stand.halt2!, phase.anteil)
@@ -444,14 +455,14 @@ export class Einsatzbilder {
             const sichtbar = z.y <= 0 ? 0 : Math.min(DARSTELLUNG.HORDE_MAX, Math.ceil(z.Z))
             const aufstellung = baueHorde(sichtbar, new Set()).eintraege
             const tiefe = aufstellung.length ? -Math.min(...aufstellung.map(e => e.z)) : 0
-            stand.schneiseZ = -z.y - tiefe - 4
+            stand.schneiseZ = gruppenZ - tiefe - 4
           }
           stand.gruppe.position.z = THREE.MathUtils.lerp(stand.halt2!, stand.schneiseZ, phase.anteil)
           if (!stand.gasseBegonnen) {
             this.gasse.beginne(stand.offsetX, FAHRZEUGE.panzer.SCHNEISE_HALB)
             stand.gasseBegonnen = true
           }
-          this.gasse.erweitere(stand.gruppe.position.z - FAHRZEUGE.panzer.LAENGE * FAHRZEUGE.panzer.SPIEL_SKALA / 2 + z.y)
+          this.erweitereGasse(stand.gruppe.position.z - FAHRZEUGE.panzer.LAENGE * FAHRZEUGE.panzer.SPIEL_SKALA / 2, gruppenZ)
         }
       }
     }
@@ -474,13 +485,13 @@ export class Einsatzbilder {
               stand.rest -= menge
               for (const links of [true, false]) {
                 const boss = !!bossPunkt && (stand.bossSchuss++ % 3 === 0)
-                const ziel = boss ? bossPunkt!.clone() : new THREE.Vector3((this.zufall() - .5) * 4, .2, -z.y - this.schussTiefe(z, false))
+                const ziel = boss ? bossPunkt!.clone() : new THREE.Vector3((this.zufall() - .5) * 4, .2, gruppenZ - this.schussTiefe(z, false))
                 this.schiesse(stand, ziel, 0, boss ? 0 : links ? Math.ceil(menge / 2) : Math.floor(menge / 2), 1.2, a.verstrichen, links)
               }
             }
           }
         } else if (phasenWert.art === 'einschlaege' && ereignis && (stand.raketenSalven ?? 0) < phasenWert.einschlaege) {
-          this.starteRaketen(stand, z, ereignis.menge)
+          this.starteRaketen(stand, z, ereignis.menge, gruppenZ)
           stand.raketenSalven = (stand.raketenSalven ?? 0) + 1
         }
         continue
@@ -500,8 +511,8 @@ export class Einsatzbilder {
             const tief = stand.name === 'humvee' ? .5 + 2 * this.zufall() : DARSTELLUNG.HUBSCHRAUBER_FRONTABSTAND + (9
               - DARSTELLUNG.HUBSCHRAUBER_FRONTABSTAND) * this.zufall()
             const ziel = boss ? bossPunkt!.clone() : new THREE.Vector3(x, .2,
-              stand.name === 'humvee' ? stand.gruppe.position.z - FAHRZEUGE.humvee.LAENGE * FAHRZEUGE.humvee.SPIEL_SKALA / 2 - tief : -z.y - tief)
-            if (boss) ziel.z = Math.min(ziel.z - DARSTELLUNG.HUBSCHRAUBER_BOSS_VERSATZ, -z.y - DARSTELLUNG.HUBSCHRAUBER_FRONTABSTAND)
+              stand.name === 'humvee' ? stand.gruppe.position.z - FAHRZEUGE.humvee.LAENGE * FAHRZEUGE.humvee.SPIEL_SKALA / 2 - tief : gruppenZ - tief)
+            if (boss) ziel.z = Math.min(ziel.z - DARSTELLUNG.HUBSCHRAUBER_BOSS_VERSATZ, gruppenZ - DARSTELLUNG.HUBSCHRAUBER_FRONTABSTAND)
             const menge = boss ? 0 : Math.floor(stand.rest + 1e-9)
             if (stand.name === 'humvee') stand.rest = 0
             else if (!boss) stand.rest -= menge
@@ -513,7 +524,7 @@ export class Einsatzbilder {
       if (stand.name === 'panzer' && ereignis && aktuellePhase.art === 'feuer' && stand.zielPhase !== aktuellePhase.index) {
         const feuer = a.ablauf.slice(0, aktuellePhase.index).filter(p => p.art === 'feuer').length
         const links = feuer % 2 === 0
-        stand.ziel = new THREE.Vector3((links ? -1.7 : 1.7) + (this.zufall() - .5), .2, -z.y - this.schussTiefe(z, false))
+        stand.ziel = new THREE.Vector3((links ? -1.7 : 1.7) + (this.zufall() - .5), .2, gruppenZ - this.schussTiefe(z, false))
         stand.zielPhase = aktuellePhase.index
       }
       const zeiten = stand.name === 'panzer' ? panzerSchusszeiten(a.ablauf) : []
@@ -525,7 +536,7 @@ export class Einsatzbilder {
         if (stand.name === 'haubitze' || !stand.ziel || stand.zielPhase !== zeiten[nummer].phaseIndex) {
           const zielX = (links ? -1.7 : 1.7) + (this.zufall() - .5)
           const tief = this.schussTiefe(z, stand.name === 'haubitze')
-          stand.ziel = new THREE.Vector3(zielX, .2, -z.y - tief)
+          stand.ziel = new THREE.Vector3(zielX, .2, gruppenZ - tief)
           if (stand.name === 'panzer') stand.zielPhase = zeiten[nummer].phaseIndex
         }
         this.schiesse(stand, stand.ziel!, stand.name === 'haubitze' ? 7 : 4, 0, 0, a.verstrichen)
