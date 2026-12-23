@@ -1,5 +1,14 @@
 # Uebergabe: Run & Gun
 
+Stand: 2026-12-23 15:15 — D9 nach Oscars Durchsicht (Thomas: "Setze um"). **D9b** online (89aeeee):
+2D-"Run Gun V2" gelöscht (war nicht mehr erreichbar; klassisches RUN & GUN, das Benni spielt, bleibt
+unangetastet), lauf.ts aufgeteilt (einsatzbilder.ts, horde.ts), gequetschte Zeilen aufgelöst.
+**D9a** online (1066e43): synthetischer Ton (src/v3d/klang.ts) + Anzeige "Welle x/y", **nur im
+Testgelände** (Weiche `d9Aktiv`). `docs/active-task.md` steht auf APPROVED bis Thomas' Hörtest am
+iPhone (Klingelschalter laut); nach seinem Go nur `d9Aktiv` auf true für alle Läufe ändern, dann IDLE.
+Bewusst nicht umgesetzt: größere Truppe (zerstört Größenverhältnisse), andere +1-Kästen (Balance).
+Terminal.app startete am 2026-12-23 nicht per osascript; Codex lief per `nohup zsh codex-lauf.command &`.
+
 Stand: 2026-09-30 21:35 (**Plan V7 "Run Gun 3D" ist verbindlich**, `docs/plan-v7.md`.
 Sessionende auf Thomas' Wunsch; letzter Code-Commit c7d0b9c, online; `docs/active-task.md`
 steht auf IDLE, es laeuft kein Codex.)
