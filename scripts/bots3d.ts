@@ -1,4 +1,4 @@
-import { ANSICHT_D10, LEVELS } from '../src/v3d/balance3d.ts'
+import { LEVELS } from '../src/v3d/balance3d.ts'
 import { neuerLauf, schritt } from '../src/v3d/rechnung.ts'
 import { leereStufen, muenzenFuerLauf, wendeArsenalAn, wendeStufenAn, zaehleBesiegt } from '../src/v3d/werkstatt.ts'
 import { WERKSTATT } from '../src/v3d/balance3d.ts'
@@ -113,10 +113,4 @@ function werteProfilAus(level: typeof LEVELS[number], nr: number) {
     if (siege > beste || siege === beste && muenzen / 20 > besteMuenzen) { beste = siege; besteMuenzen = muenzen / 20 }
   }
   return { passiv, spielweisen, beste, besteMuenzen }
-}
-
-for (const [i, basis] of LEVELS.entries()) {
-  const level = { ...basis, saeuleSchaden: ANSICHT_D10.SAEULE_SCHADEN }
-  const { passiv, spielweisen, beste, besteMuenzen } = werteProfilAus(level, i + 1)
-  console.log(`Profil D10 Säulen 0,6 · Level ${i + 1}: passiv ${passiv}/20 · gewinnende Spielweisen ${spielweisen}/30 · beste ${beste}/20 · Ø Münzen ${besteMuenzen.toFixed(1)}/Lauf`)
 }

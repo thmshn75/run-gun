@@ -62,7 +62,7 @@ export interface Level {
 
 const BASIS: Level = {
   T0: 10, kStart: 2, wandStufe: 100, kMax: 4, wand: 5, laufgeschwindigkeit: 6,
-  senden: 8, einsammeln: 6, saeuleSchaden: 0.3,
+  senden: 8, einsammeln: 6, saeuleSchaden: 0.6,
   schwelleLinks: -0.6, schwelleRechts: 0.6,
   wellen: [{ t: 0, groesse: 250 }, { t: 20, groesse: 250 }, { t: 40, groesse: 250 }],
   streuung: 0.1, miniBossWelle: 1, eliteBossZeit: 60,
@@ -207,7 +207,6 @@ export const ANSICHT_D10 = {
   DUNST_NAH: 70,
   DUNST_FERN: 180,
   STRECKE_SKALA: 0.75,
-  SAEULE_SCHADEN: 0.6,
 } as const
 
 export const STEUERUNG = { RANDRESERVE_PT: 24, VERSTAERKUNG: 1.6, MIN_X: -3, MAX_X: 3, MAX_M_PRO_S: 40 } as const

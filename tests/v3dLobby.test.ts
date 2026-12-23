@@ -19,8 +19,6 @@ class ElementProbe {
 describe('3D-Lobby Testgelände', () => {
   it('zeigt Fahrzeuge erst nach Tippen und klappt bei jedem Öffnen wieder zu', () => {
     vi.stubGlobal('document', { createElement: () => new ElementProbe() })
-    const speicher = new Map<string, string>()
-    vi.stubGlobal('localStorage', { getItem: (key: string) => speicher.get(key), setItem: (key: string, value: string) => speicher.set(key, value) })
     try {
       const lobby = new ElementProbe()
       const teste = vi.fn()
@@ -31,16 +29,14 @@ describe('3D-Lobby Testgelände', () => {
       expect(schalter.textContent).toBe('▸ TESTGELÄNDE')
       expect(schalter.getAttribute('aria-expanded')).toBe('false')
       expect(fahrzeuge.style.display).toBe('none')
-      const [ansicht, ...knoepfe] = fahrzeuge.children
-      expect(ansicht.textContent).toBe('NEUE ANSICHT: AUS')
+      const knoepfe = fahrzeuge.children
       expect(knoepfe.map(b => b.dataset.fahrzeug)).toEqual(['humvee', 'mecha'])
+      const beschriftungen = (element: ElementProbe): string[] => [element.textContent, ...element.children.flatMap(beschriftungen)]
+      expect(beschriftungen(lobby).some(text => text.includes('NEUE ANSICHT'))).toBe(false)
       schalter.click()
       expect(schalter.textContent).toBe('▾ TESTGELÄNDE')
       expect(schalter.getAttribute('aria-expanded')).toBe('true')
       expect(fahrzeuge.style.display).toBe('grid')
-      ansicht.click()
-      expect(ansicht.textContent).toBe('NEUE ANSICHT: AN')
-      expect(speicher.get('rg3d.d10.v1')).toBe('an')
       knoepfe[1].click()
       expect(teste).toHaveBeenCalledWith('mecha')
       schalter.click()
@@ -48,7 +44,6 @@ describe('3D-Lobby Testgelände', () => {
       fuellen()
       expect(lobby.children[4].textContent).toBe('▸ TESTGELÄNDE')
       expect(lobby.children[5].style.display).toBe('none')
-      expect(lobby.children[5].children[0].textContent).toBe('NEUE ANSICHT: AN')
     } finally { vi.unstubAllGlobals() }
   })
 })

@@ -184,12 +184,12 @@ describe('3D-Spielrechnung', () => {
     expect(z.eliteBoss.B).toBeGreaterThan(0)
   })
 
-  it('befreit zehn Einheiten zyklisch mit wachsendem Startwert', () => {
+  it('befreit elf Einheiten zyklisch mit wachsendem Startwert', () => {
     const level = testLevel({ P: 20, startY: 1000, wellen: [], eliteBossZeit: 1000 })
     const z = neuerLauf(level, 8)
     const frei: string[] = []
     const startNachFall: Record<number, number | null> = {}
-    while (z.t < 100) {
+    while (frei.length < 11 && z.t < 100) {
       for (const e of schritt(z, { x: 1 }, dt)) if (e.art === 'einheitFrei') { frei.push(e.einheit!); startNachFall[frei.length] = z.PStart }
     }
     expect(frei).toEqual([...level.saeulen,...level.saeulen,...level.saeulen.slice(0,1)])

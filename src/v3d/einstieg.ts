@@ -62,21 +62,20 @@ export function direktStart(suche: string): boolean {
 export const TEST_FAHRZEUGE: readonly SpezialName[] = ['humvee', 'haubitze', 'panzer', 'hubschrauber', 'mecha']
 /** Testgelände: Level 1, Säulen fallen schnell (P 10), das gewählte Fahrzeug startet sofort. */
 export function testLevel(): Level { return { ...LEVELS[0], P: 10 } }
-export function laufLevel(n: number, test: SpezialName | null, direkt: boolean, d10 = false): Level {
+export function laufLevel(n: number, test: SpezialName | null, direkt: boolean): Level {
   const basis = test ? testLevel() : LEVELS[n - 1]
-  const level = direkt ? basis : wendeArsenalAn(wendeStufenAn(basis, ladeWerkstatt().stufen, test !== null), ladeArsenal().reihenfolge)
-  return d10 ? { ...level, saeuleSchaden: ANSICHT_D10.SAEULE_SCHADEN } : level
+  return direkt ? basis : wendeArsenalAn(wendeStufenAn(basis, ladeWerkstatt().stufen, test !== null), ladeArsenal().reihenfolge)
 }
-export function zaehltFuerKonto(testFahrzeug: SpezialName | null, direkt: boolean, d10 = false): boolean { return !testFahrzeug && !direkt && !d10 }
+export function zaehltFuerKonto(testFahrzeug: SpezialName | null, direkt: boolean): boolean { return !testFahrzeug && !direkt }
 export interface LaufGutschrift {
   gutgeschrieben: boolean
   betrag: number
 }
 export function bucheEndeEinmal(stand: LaufGutschrift, levelNr: number, ausgang: 'sieg' | 'niederlage', besiegt: number, testFahrzeug: SpezialName | null,
-  direkt: boolean, d10 = false): number {
+  direkt: boolean): number {
   if (!stand.gutgeschrieben) {
     stand.gutgeschrieben = true
-    stand.betrag = zaehltFuerKonto(testFahrzeug, direkt, d10) ? bucheMuenzen(muenzenFuerLauf(levelNr, ausgang, besiegt)) : 0
+    stand.betrag = zaehltFuerKonto(testFahrzeug, direkt) ? bucheMuenzen(muenzenFuerLauf(levelNr, ausgang, besiegt)) : 0
   }
   return stand.betrag
 }
@@ -228,7 +227,7 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
           lauf.zustand.level.wellen.length)
         zaehleEnde(endeStat, ereignisse, lauf.zustand.T)
         if (ereignisse.some(e=>e.art==='sieg'||e.art==='niederlage')) {
-          bucheEndeEinmal(laufGutschrift, levelNr, lauf.zustand.ergebnis as 'sieg' | 'niederlage', endeStat.besiegt, testFahrzeug, direkt, d10)
+          bucheEndeEinmal(laufGutschrift, levelNr, lauf.zustand.ergebnis as 'sieg' | 'niederlage', endeStat.besiegt, testFahrzeug, direkt)
           if (pruefDiagnose) pruefEnde = jetzt
           finger?.gibFrei()
           finger = null
@@ -236,8 +235,8 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
         }
         if (endeAnzeigeUm !== null && jetzt >= endeAnzeigeUm && lauf.zustand.ergebnis !== 'laeuft') {
           endeAnzeigeUm = null
-          const tafel = endeTafel(lauf.zustand.ergebnis, lauf.zustand.t, lauf.zustand.saeulenIndex, endeStat, d10 ? undefined : laufGutschrift.betrag)
-          const zaehlt = zaehltFuerKonto(testFahrzeug, direkt, d10)
+          const tafel = endeTafel(lauf.zustand.ergebnis, lauf.zustand.t, lauf.zustand.saeulenIndex, endeStat, laufGutschrift.betrag)
+          const zaehlt = zaehltFuerKonto(testFahrzeug, direkt)
           if (lauf.zustand.ergebnis === 'sieg' && zaehlt) {
             const vorher = ladeFortschritt().hoechstesLevel
             if (merkeSieg(levelNr, { zeit: lauf.zustand.t, besiegt: endeStat.besiegt }, LEVELS.length)) tafel.zeilen.push('Neue Bestzeit!')
@@ -432,7 +431,7 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
       pruefDiagnose = pruefDiagnose ? new PruefDiagnose(new URLSearchParams(location.search).get('vorwaermen') !== '0') : null
       pruefEnde = null
       pruefAngezeigt = false
-      const level = eisPruefLevel(location.search, laufLevel(n, test, direkt, d10))
+      const level = eisPruefLevel(location.search, laufLevel(n, test, direkt))
       darstellung=new WeltDarstellung(welt,12345,pruefDiagnose??undefined,level,d10 ? ANSICHT_D10.STRECKE_SKALA : 1)
       lauf=new SpielLauf(level,Date.now(),darstellung)
       vorwaermenEffekte()
@@ -479,7 +478,7 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
     }
     ui.nochmal.addEventListener('click',()=>starteLauf(levelNr,testFahrzeug))
     ui.weiter.addEventListener('click', () => {
-      if (zaehltFuerKonto(testFahrzeug, direkt, d10)) starteLauf(Math.min(LEVELS.length, levelNr + 1), null)
+      if (zaehltFuerKonto(testFahrzeug, direkt)) starteLauf(Math.min(LEVELS.length, levelNr + 1), null)
     })
     ui.endeZurueck.addEventListener('click',()=>zeigeLobby())
     ui.messen.disabled = true

@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import * as THREE from 'three'
-import { d10Aktiv, speichereD10, streckeZuWeltZ } from '../src/v3d/ansicht'
+import { d10Aktiv, streckeZuWeltZ } from '../src/v3d/ansicht'
 import { ANSICHT_D10, BUEHNE, LEVELS } from '../src/v3d/balance3d'
 import { bucheEndeEinmal, eisPruefLevel, laufLevel, zaehltFuerKonto } from '../src/v3d/einstieg'
 import { baueKamera, passeKameraAn, setzeAnsicht } from '../src/v3d/kamera'
@@ -8,40 +8,31 @@ import { FingerSteuerung } from '../src/v3d/steuerung'
 
 afterEach(() => vi.unstubAllGlobals())
 
-it('speichert den Schalter und fällt bei Speicherfehlern auf AUS zurück', () => {
-  let wert: string | null = null
-  const speicher = { getItem: vi.fn(() => wert), setItem: vi.fn((_key: string, neu: string) => { wert = neu }) }
-  vi.stubGlobal('localStorage', speicher)
-  expect(d10Aktiv()).toBe(false)
-  speichereD10(true)
-  expect(speicher.setItem).toHaveBeenLastCalledWith('rg3d.d10.v1', 'an')
+it('aktiviert die neue Ansicht standardmäßig', () => {
   expect(d10Aktiv()).toBe(true)
-  speicher.setItem.mockImplementationOnce(() => { throw Error('Speicher voll') })
-  expect(() => speichereD10(false)).not.toThrow()
-  expect(d10Aktiv()).toBe(false)
-  speichereD10(true)
-  speicher.getItem.mockImplementationOnce(() => { throw Error('Speicher gesperrt') })
-  expect(d10Aktiv()).toBe(false)
-  speichereD10(false)
-  expect(d10Aktiv()).toBe(false)
 })
 
-it('staucht nur AN und ändert den Säulenschaden in allen Laufarten', () => {
+it('staucht die dargestellte Strecke und nutzt Säulenschaden 0,6 in allen Laufarten', () => {
   for (const y of [0, 10, 60]) {
     expect(streckeZuWeltZ(y)).toBe(-y)
     expect(streckeZuWeltZ(y, ANSICHT_D10.STRECKE_SKALA)).toBe(-y * .75)
   }
+  expect(LEVELS.every(level => level.saeuleSchaden === .6)).toBe(true)
   for (const [test, direkt] of [[null, false], ['mecha', false], [null, true]] as const) {
-    expect(laufLevel(1, test, direkt, false).saeuleSchaden).toBe(LEVELS[0].saeuleSchaden)
-    expect(eisPruefLevel('?pruefung=1&schnell=1', laufLevel(1, test, direkt, true)).saeuleSchaden).toBe(.6)
-    expect(zaehltFuerKonto(test, direkt, true)).toBe(false)
+    expect(eisPruefLevel('?pruefung=1&schnell=1', laufLevel(1, test, direkt)).saeuleSchaden).toBe(.6)
   }
-  const schreibe = vi.fn()
-  vi.stubGlobal('localStorage', { setItem: schreibe })
-  const gutschrift = { gutgeschrieben: false, betrag: 0 }
-  expect(bucheEndeEinmal(gutschrift, 1, 'sieg', 100, null, false, true)).toBe(0)
-  expect(schreibe).not.toHaveBeenCalled()
-  expect(zaehltFuerKonto(null, false, false)).toBe(true)
+})
+
+it('rechnet nur den normalen Level-Lauf fürs Konto an', () => {
+  const speicher = new Map<string, string>()
+  const schreibe = vi.fn((name: string, wert: string) => { speicher.set(name, wert) })
+  vi.stubGlobal('localStorage', { getItem: (name: string) => speicher.get(name) ?? null, setItem: schreibe })
+  for (const [test, direkt, zaehlt] of [[null, false, true], ['mecha', false, false], [null, true, false]] as const) {
+    expect(zaehltFuerKonto(test, direkt)).toBe(zaehlt)
+    const gutschrift = { gutgeschrieben: false, betrag: 0 }
+    expect(bucheEndeEinmal(gutschrift, 1, 'sieg', 760, test, direkt)).toBe(zaehlt ? 151 : 0)
+  }
+  expect(schreibe).toHaveBeenCalledTimes(1)
 })
 
 it('stellt nach AN die Kamera und den Dunst bitgleich wieder her und nutzt bei Resize 23 Grad als Basis', () => {
@@ -58,7 +49,7 @@ it('stellt nach AN die Kamera und den Dunst bitgleich wieder her und nutzt bei R
   })
   setze(false)
   const aus = stand()
-  setze(true)
+  setze(d10Aktiv())
   expect(camera.fov).toBe(23)
   expect([camera.near, camera.far]).toEqual([BUEHNE.KAMERA_NAH, BUEHNE.KAMERA_FERN])
   expect([scene.fog!.near, scene.fog!.far]).toEqual([70, 180])
@@ -66,7 +57,6 @@ it('stellt nach AN die Kamera und den Dunst bitgleich wieder her und nutzt bei R
   expect(camera.fov).toBeGreaterThan(23)
   passeKameraAn(camera, 450, 659, ANSICHT_D10.KAMERA_SICHTFELD)
   expect(camera.fov).toBe(23)
-  setze(false)
   setze(false)
   expect(stand()).toEqual(aus)
 })
