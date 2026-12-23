@@ -7,12 +7,12 @@ import { DATEIEN_FEHLER, type Welt } from './szene'
 import { passeKameraAn, setzeAnsicht } from './kamera'
 import { leseWasserStufe } from './wasser'
 import { statusZeile, zeigeOberflaeche, versteckeOberflaeche, fuelleLobby, fuelleWerkstatt } from './oberflaeche'
-import { ladeFortschritt, ladeBestlaeufe, ladeWerkstatt, bucheMuenzen, merkeSieg } from './speicher'
+import { ladeFortschritt, ladeBestlaeufe, ladeWerkstatt, bucheMuenzen, ladeEndlosRekord, merkeEndlosRekord, merkeSieg } from './speicher'
 import { bricheAb, messBild, messungLaeuft, starteMessung, zeigeMessErgebnis } from './messung'
 import { aktualisiereLetzteMessung, speichereLetzteMessung } from './info'
 import { FingerSteuerung } from './steuerung'
 import { PruefDiagnose, SpielLauf, WeltDarstellung } from './lauf'
-import { ANSICHT_D10, BUEHNE, LEVELS, type Level } from './balance3d'
+import { ANSICHT_D10, BUEHNE, ENDLOS, LEVELS, type Level } from './balance3d'
 import { d10Aktiv } from './ansicht'
 import { starteEinheit, type Zustand } from './rechnung'
 import type { SpezialName } from './balance3d'
@@ -62,8 +62,8 @@ export function direktStart(suche: string): boolean {
 export const TEST_FAHRZEUGE: readonly SpezialName[] = ['humvee', 'haubitze', 'panzer', 'hubschrauber', 'mecha']
 /** Testgelände: Level 1, Säulen fallen schnell (P 10), das gewählte Fahrzeug startet sofort. */
 export function testLevel(): Level { return { ...LEVELS[0], P: 10 } }
-export function laufLevel(n: number, test: SpezialName | null, direkt: boolean): Level {
-  const basis = test ? testLevel() : LEVELS[n - 1]
+export function laufLevel(n: number | 'endlos', test: SpezialName | null, direkt: boolean): Level {
+  const basis = n === 'endlos' ? ENDLOS : test ? testLevel() : LEVELS[n - 1]
   return direkt ? basis : wendeStufenAn(basis, ladeWerkstatt().stufen, test !== null)
 }
 export function zaehltFuerKonto(testFahrzeug: SpezialName | null, direkt: boolean): boolean { return !testFahrzeug && !direkt }
@@ -140,6 +140,8 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
   let pruefAngezeigt = false
   let pruefEinsatzAusstehend = false
   let levelNr = 1
+  let endlos = false
+  let neuerRekord = false
   let testFahrzeug: SpezialName | null = null
   let testAusstehend = false
   let d10 = false
@@ -217,6 +219,9 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
       if (lauf && !welt?.nahaufnahme) {
         darstellung?.setzeBild(bildZaehler)
         const ereignisse = lauf.schritt(sek, finger?.ziel ?? null)
+        if (endlos && ereignisse.some(e => e.art === 'welle')) {
+          ui.levelText.textContent = `Endlos · Welle ${lauf.zustand.gestarteteWellen}`
+        }
         if (eisansicht === 'normal' && new URLSearchParams(location.search).get('pruefung') === '1') {
           if (eisTrefferZeit === null && ereignisse.some(e => e.art === 'saeuleTreffer')) {
             eisTrefferZeit = jetzt
@@ -230,7 +235,12 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
         }
         zaehleEnde(endeStat, ereignisse, lauf.zustand.T)
         if (ereignisse.some(e=>e.art==='sieg'||e.art==='niederlage')) {
-          bucheEndeEinmal(laufGutschrift, levelNr, lauf.zustand.ergebnis as 'sieg' | 'niederlage', endeStat.besiegt, testFahrzeug, direkt)
+          const ausgang = endlos ? 'niederlage' : lauf.zustand.ergebnis as 'sieg' | 'niederlage'
+          bucheEndeEinmal(laufGutschrift, levelNr, ausgang, endeStat.besiegt, testFahrzeug, direkt)
+          if (endlos) neuerRekord = merkeEndlosRekord({
+            welle: lauf.zustand.gestarteteWellen,
+            besiegt: Math.round(endeStat.besiegt),
+          })
           if (pruefDiagnose) pruefEnde = jetzt
           finger?.gibFrei()
           finger = null
@@ -238,14 +248,21 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
         }
         if (endeAnzeigeUm !== null && jetzt >= endeAnzeigeUm && lauf.zustand.ergebnis !== 'laeuft') {
           endeAnzeigeUm = null
-          const tafel = endeTafel(lauf.zustand.ergebnis, lauf.zustand.t, lauf.zustand.saeulenIndex, endeStat, laufGutschrift.betrag)
+          const tafel = endlos ? {
+            titel: 'NIEDERLAGE',
+            zeilen: [
+              `Welle ${lauf.zustand.gestarteteWellen} erreicht · ${Math.round(endeStat.besiegt)} besiegt`,
+              ...(neuerRekord ? ['NEUER REKORD'] : []),
+              `+${laufGutschrift.betrag} Münzen`,
+            ],
+          } : endeTafel(lauf.zustand.ergebnis, lauf.zustand.t, lauf.zustand.saeulenIndex, endeStat, laufGutschrift.betrag)
           const zaehlt = zaehltFuerKonto(testFahrzeug, direkt)
-          if (lauf.zustand.ergebnis === 'sieg' && zaehlt) {
+          if (!endlos && lauf.zustand.ergebnis === 'sieg' && zaehlt) {
             const vorher = ladeFortschritt().hoechstesLevel
             if (merkeSieg(levelNr, { zeit: lauf.zustand.t, besiegt: endeStat.besiegt }, LEVELS.length)) tafel.zeilen.push('Neue Bestzeit!')
             if (ladeFortschritt().hoechstesLevel > vorher) tafel.zeilen.push(`Level ${levelNr + 1} freigeschaltet`)
           }
-          ui.weiter.style.display = lauf.zustand.ergebnis === 'sieg' && zaehlt && levelNr < LEVELS.length ? 'inline-block' : 'none'
+          ui.weiter.style.display = !endlos && lauf.zustand.ergebnis === 'sieg' && zaehlt && levelNr < LEVELS.length ? 'inline-block' : 'none'
           ui.endeZurueck.style.display = direkt ? 'none' : 'inline-block'
           ui.endeText.replaceChildren()
           const titel = document.createElement('div')
@@ -416,7 +433,7 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
       letzterFrame = 0
     })
     if (!zeigeMesszeile) ui.zahlen.style.display = 'none'
-    const starteLauf = (n: number, test: SpezialName | null) => {
+    const starteLauf = (n: number | 'endlos', test: SpezialName | null) => {
       if (!welt || !renderer || !camera || !scene) return
       d10 = d10Aktiv()
       setzeAnsicht(camera, scene, d10)
@@ -424,13 +441,15 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
       camera.updateMatrixWorld()
       lauf?.gibLaufFrei()
       finger?.gibFrei()
-      levelNr = n
+      endlos = n === 'endlos'
+      neuerRekord = false
+      levelNr = n === 'endlos' ? 10 : n
       testFahrzeug = test
       testAusstehend = test !== null
       ui.lobby.style.display = 'none'
       ui.werkstatt.style.display = 'none'
       ui.ende.style.display = 'none'
-      ui.levelText.textContent=test?`Testgelände · ${test.toLocaleUpperCase('de-DE')}`:`Level ${n}`
+      ui.levelText.textContent = endlos ? 'Endlos · Welle 0' : test ? `Testgelände · ${test.toLocaleUpperCase('de-DE')}` : `Level ${n}`
       pruefDiagnose = pruefDiagnose ? new PruefDiagnose(new URLSearchParams(location.search).get('vorwaermen') !== '0') : null
       pruefEnde = null
       pruefAngezeigt = false
@@ -467,16 +486,17 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
       ui.zahlen.textContent = ''
       ui.levelText.textContent = ''
       fuelleLobby(ui.lobby, { hoechstes: Math.min(LEVELS.length, ladeFortschritt().hoechstesLevel), levelAnzahl: LEVELS.length, beste: ladeBestlaeufe(),
-        fahrzeuge: TEST_FAHRZEUGE, muenzen: ladeWerkstatt().muenzen }, n => starteLauf(n, null), f => starteLauf(1, f as SpezialName), () => {
+        fahrzeuge: TEST_FAHRZEUGE, muenzen: ladeWerkstatt().muenzen, endlosRekord: ladeEndlosRekord() },
+      n => starteLauf(n, null), f => starteLauf(1, f as SpezialName), () => {
         ui.lobby.style.display = 'none'
         fuelleWerkstatt(ui.werkstatt, zeigeLobby)
         ui.werkstatt.style.display = 'block'
-      })
+      }, () => starteLauf('endlos', null))
       ui.lobby.style.display='block'
     }
-    ui.nochmal.addEventListener('click',()=>starteLauf(levelNr,testFahrzeug))
+    ui.nochmal.addEventListener('click', () => starteLauf(endlos ? 'endlos' : levelNr, testFahrzeug))
     ui.weiter.addEventListener('click', () => {
-      if (zaehltFuerKonto(testFahrzeug, direkt)) starteLauf(Math.min(LEVELS.length, levelNr + 1), null)
+      if (!endlos && zaehltFuerKonto(testFahrzeug, direkt)) starteLauf(Math.min(LEVELS.length, levelNr + 1), null)
     })
     ui.endeZurueck.addEventListener('click',()=>zeigeLobby())
     ui.messen.disabled = true

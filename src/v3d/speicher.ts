@@ -107,3 +107,32 @@ export function merkeSieg(level: number, lauf: Bestlauf, levelAnzahl: number): b
   if (frei > ladeFortschritt().hoechstesLevel) speichereFortschritt(frei)
   return neu
 }
+
+const ENDLOS_REKORD = 'rg3d.endlos.v1'
+export interface EndlosErgebnis {
+  welle: number
+  besiegt: number
+}
+
+function leseEndlosRekord(): EndlosErgebnis | null {
+  const roh = localStorage.getItem(ENDLOS_REKORD)
+  let daten: Partial<EndlosErgebnis> & { version?: number } | null
+  try { daten = JSON.parse(roh ?? 'null') } catch { return null }
+  if (daten?.version !== 1 || typeof daten.welle !== 'number' || typeof daten.besiegt !== 'number' ||
+    !Number.isSafeInteger(daten.welle) || daten.welle < 1 ||
+    !Number.isSafeInteger(daten.besiegt) || daten.besiegt < 0) return null
+  return { welle: daten.welle, besiegt: daten.besiegt }
+}
+
+export function ladeEndlosRekord(): EndlosErgebnis | null {
+  try { return leseEndlosRekord() } catch { return null }
+}
+
+export function merkeEndlosRekord(ergebnis: EndlosErgebnis): boolean {
+  try {
+    const alt = leseEndlosRekord()
+    if (alt && (ergebnis.welle < alt.welle || (ergebnis.welle === alt.welle && ergebnis.besiegt <= alt.besiegt))) return false
+    localStorage.setItem(ENDLOS_REKORD, JSON.stringify({ version: 1, welle: ergebnis.welle, besiegt: ergebnis.besiegt }))
+    return true
+  } catch { return false }
+}

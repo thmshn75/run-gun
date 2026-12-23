@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { fuelleLobby } from '../src/v3d/oberflaeche'
 
 class ElementProbe {
+  disabled = false
   style: Record<string, string> = {}
   dataset: Record<string, string> = {}
   children: ElementProbe[] = []
@@ -45,6 +46,31 @@ describe('3D-Lobby Testgelände', () => {
       fuellen()
       expect(lobby.children[4].textContent).toBe('▸ TESTGELÄNDE')
       expect(lobby.children[5].style.display).toBe('none')
+    } finally { vi.unstubAllGlobals() }
+  })
+})
+
+describe('3D-Lobby Endlos', () => {
+  it('bietet Endlos auch neben dem gesperrten Level 10 an und zeigt den Rekord', () => {
+    vi.stubGlobal('document', { createElement: () => new ElementProbe() })
+    try {
+      const lobby = new ElementProbe()
+      const spieleEndlos = vi.fn()
+      const stand = { hoechstes: 1, levelAnzahl: 10, beste: {}, fahrzeuge: [] }
+      fuelleLobby(lobby as unknown as HTMLDivElement, stand, vi.fn(), vi.fn(), undefined, spieleEndlos)
+      const [spielen, endlos, rekord] = lobby.children[3].children
+      expect(lobby.children[2].children[9].disabled).toBe(true)
+      expect(spielen.textContent).toBe('SPIELEN · LEVEL 1')
+      expect(endlos.textContent).toBe('ENDLOS')
+      expect(endlos.disabled).toBe(false)
+      expect(endlos.style).toEqual(spielen.style)
+      expect(rekord.textContent).toBe('Noch kein Rekord')
+      endlos.click()
+      expect(spieleEndlos).toHaveBeenCalledOnce()
+
+      fuelleLobby(lobby as unknown as HTMLDivElement, { ...stand, endlosRekord: { welle: 8, besiegt: 435 } },
+        vi.fn(), vi.fn(), undefined, spieleEndlos)
+      expect(lobby.children[3].children[2].textContent).toBe('Rekord: Welle 8 · 435 besiegt')
     } finally { vi.unstubAllGlobals() }
   })
 })

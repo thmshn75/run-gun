@@ -1,6 +1,6 @@
 import { baueInfo } from './info'
 import { WERKSTATT, type WerkstattArt } from './balance3d'
-import { kaufe, ladeWerkstatt } from './speicher'
+import { kaufe, ladeWerkstatt, type EndlosErgebnis } from './speicher'
 import { preis } from './werkstatt'
 
 let container: HTMLDivElement | null = null
@@ -85,11 +85,12 @@ export interface LobbyStand {
   }>
   fahrzeuge: readonly string[]
   muenzen?: number
+  endlosRekord?: EndlosErgebnis | null
 }
 export function lobbyZeit(s: number): string { return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` }
 /** Füllt die 3D-Lobby: Level-Karte (gesperrte grau), Testgelände je Fahrzeug, beste Läufe. */
 export function fuelleLobby(lobby: HTMLDivElement, stand: LobbyStand, spiele: (level: number) => void, teste: (fahrzeug: string) => void,
-  oeffneWerkstatt?: () => void): void {
+  oeffneWerkstatt?: () => void, spieleEndlos?: () => void): void {
   const ueberschrift = (text: string) => {
     const h = document.createElement('div')
     h.textContent = text
@@ -115,10 +116,21 @@ export function fuelleLobby(lobby: HTMLDivElement, stand: LobbyStand, spiele: (l
     b.addEventListener('click', () => { if (frei) spiele(n) })
     karte.append(b)
   }
-  const start = knopf(`SPIELEN · LEVEL ${stand.hoechstes}`, { position: 'static', width: '100%', marginTop: '12px', fontSize: '17px', background: '#2a6aa3' })
+  const startStil = { position: 'static', width: '100%', marginTop: '12px', fontSize: '17px', background: '#2a6aa3' }
+  const start = knopf(`SPIELEN · LEVEL ${stand.hoechstes}`, startStil)
   start.addEventListener('click', () => spiele(stand.hoechstes))
   const startBlock = document.createElement('div')
   startBlock.append(start)
+  if (spieleEndlos) {
+    const endlos = knopf('ENDLOS', startStil)
+    endlos.addEventListener('click', spieleEndlos)
+    const rekord = document.createElement('div')
+    rekord.style.fontSize = '14px'
+    rekord.style.marginTop = '4px'
+    const bestwert = stand.endlosRekord
+    rekord.textContent = bestwert ? `Rekord: Welle ${bestwert.welle} · ${bestwert.besiegt} besiegt` : 'Noch kein Rekord'
+    startBlock.append(endlos, rekord)
+  }
   if (oeffneWerkstatt) {
     const werkstattKnopf = knopf('WERKSTATT', { position: 'static', width: '100%', marginTop: '8px', fontSize: '17px' })
     werkstattKnopf.addEventListener('click', oeffneWerkstatt)

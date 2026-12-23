@@ -52,6 +52,7 @@ export interface Level {
   bossDruck: number
   zombieTreffer: number
   soldatenVerlust: number
+  steigungJeWelle?: number
   gegnerProSoldat: number
   frontVerschiebung: number
   bossSchaden: number
@@ -89,6 +90,15 @@ export const LEVELS: Level[] = STUFEN.map(([wellenZahl, groesse], i) => ({
   B_elite: 3000 + 250 * i, B_mini: 400 + 40 * i,
   P: Math.round(150 * (1 + .1 * i)), kMax: i >= 4 ? 5 : 4,
 }))
+
+const G0 = 100
+const W = 1.05
+export const ENDLOS: Level = {
+  ...LEVELS[9],
+  wellen: Array.from({ length: 200 }, (_, j) => ({ t: 20 * j, groesse: Math.round(G0 * W ** j) })),
+  eliteBossZeit: Number.POSITIVE_INFINITY,
+  steigungJeWelle: 0.48,
+}
 
 export const SPEZIAL = {
   humvee: { ablauf: [{ art: 'fahrt', dauer: 2 }, { art: 'schneise', dauer: 12, zombiesProSekunde: 10 }] },

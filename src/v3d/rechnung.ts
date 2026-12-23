@@ -247,8 +247,9 @@ export function schritt(z: Zustand, eingabe: { x: number }, dt: number): Ereigni
   const eliteImFeld = z.eliteBoss.imFeld && z.eliteBoss.B > 0
   const feind = z.Z > 0 || miniImFeld || eliteImFeld
   if (z.F > 0 && feind) {
+    const faktor = 1 + (l.steigungJeWelle ?? 0) * z.gestarteteWellen
     const K = Math.min(z.F, l.C)
-    const Zk = Math.min(z.Z, l.C) + l.bossDruck * (Number(miniImFeld) + Number(eliteImFeld))
+    const Zk = Math.min(z.Z, l.C) + l.bossDruck * faktor * (Number(miniImFeld) + Number(eliteImFeld))
     let treffer = l.zombieTreffer * K * dt
     const treffeBosse = (menge: number): number => {
       for (const name of ['miniBoss', 'eliteBoss'] as const) {
@@ -272,7 +273,7 @@ export function schritt(z: Zustand, eingabe: { x: number }, dt: number): Ereigni
     treffer -= gefallen
     if (gefallen > 0) melde('zombieGefallen', gefallen)
     treffeBosse(treffer)
-    const verlust = Math.min(z.F, l.soldatenVerlust * Math.min(Zk, l.gegnerProSoldat * K) * dt)
+    const verlust = Math.min(z.F, l.soldatenVerlust * faktor * Math.min(Zk, l.gegnerProSoldat * K) * dt)
     z.F -= verlust
     if (verlust > 0) melde('soldatGefallen', verlust)
     z.y += l.frontVerschiebung * (K - Zk) / (K + Zk) * dt

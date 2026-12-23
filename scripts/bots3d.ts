@@ -1,4 +1,4 @@
-import { LEVELS } from '../src/v3d/balance3d.ts'
+import { ENDLOS, LEVELS } from '../src/v3d/balance3d.ts'
 import { neuerLauf, schritt } from '../src/v3d/rechnung.ts'
 import { leereStufen, muenzenFuerLauf, wendeStufenAn, zaehleBesiegt } from '../src/v3d/werkstatt.ts'
 import { WERKSTATT } from '../src/v3d/balance3d.ts'
@@ -42,8 +42,9 @@ for (const bot of bots) {
 // D7-Nachweis: je Level passiv, Zahl gewinnender Spielweisen (≥ 15/20) und beste Gewinnquote.
 function spiele(level: typeof LEVELS[number], levelNr: number, art: 'passiv' | 'rhythmus' | 'rhythmusSaeule', S: number, seed: number) {
   const z = neuerLauf(level, seed); let phase: 'links' | 'mitte' | 'rechts' = 'links', nr = 0, si = 0
+  const zeitlimit = level.eliteBossZeit === Infinity ? level.wellen.at(-1)!.t + 200 : 400
   let besiegt = 0
-  while (z.ergebnis === 'laeuft' && z.t < 400) {
+  while (z.ergebnis === 'laeuft' && z.t < zeitlimit) {
     if (art !== 'passiv') {
       if (phase === 'links' && z.T >= S) { nr++; phase = art === 'rhythmusSaeule' && nr % 2 === 0 && z.P !== null ? 'rechts' : 'mitte'; si = z.saeulenIndex }
       else if (phase === 'mitte' && z.T < 2) phase = 'links'
@@ -51,7 +52,7 @@ function spiele(level: typeof LEVELS[number], levelNr: number, art: 'passiv' | '
     }
     besiegt += zaehleBesiegt(schritt(z, { x: art === 'passiv' ? 0 : phase === 'links' ? -1 : phase === 'rechts' ? 1 : 0 }, dt))
   }
-  return { sieg: z.ergebnis === 'sieg', muenzen: muenzenFuerLauf(levelNr, z.ergebnis === 'sieg' ? 'sieg' : 'niederlage', besiegt) }
+  return { ergebnis: z.ergebnis, welle: z.gestarteteWellen, sieg: z.ergebnis === 'sieg', muenzen: muenzenFuerLauf(levelNr, z.ergebnis === 'sieg' ? 'sieg' : 'niederlage', besiegt) }
 }
 const basisGewinner: number[] = [], basisSiegMuenzen: number[] = []
 for (const [i, level] of LEVELS.entries()) {
@@ -92,4 +93,29 @@ function werteProfilAus(level: typeof LEVELS[number], nr: number) {
     if (siege > beste || siege === beste && muenzen / 20 > besteMuenzen) { beste = siege; besteMuenzen = muenzen / 20 }
   }
   return { passiv, spielweisen, beste, besteMuenzen }
+}
+
+const endlosProfile = [
+  { name: 'Stufen 0/0/0', stufen: leereStufen() },
+  { ...profile[0], name: 'Stufen 3/3/3' },
+  profile[1],
+]
+for (const profil of endlosProfile) {
+  const level = wendeStufenAn(ENDLOS, profil.stufen)
+  let beste = { spielweise: '', summe: 0, max: 0 }
+  for (const art of ['rhythmus', 'rhythmusSaeule'] as const) {
+    for (let S = 10; S <= 150; S += 10) {
+      let summe = 0, max = 0
+      for (let seed = 1; seed <= 20; seed++) {
+        const lauf = spiele(level, 10, art, S, seed)
+        if (lauf.ergebnis !== 'niederlage') throw new Error(`Endlos · ${profil.name} · ${art}(${S}) · Seed ${seed}: ${lauf.ergebnis}`)
+        summe += lauf.welle
+        max = Math.max(max, lauf.welle)
+      }
+      if (summe > beste.summe || (summe === beste.summe && max > beste.max)) {
+        beste = { spielweise: `${art}(${S})`, summe, max }
+      }
+    }
+  }
+  console.log(`Endlos · ${profil.name}: ${beste.spielweise} · Ø Welle ${(beste.summe / 20).toFixed(2)} · Max Welle ${beste.max}`)
 }

@@ -13,6 +13,42 @@ const nah = (a: number, b: number) => {
 }
 
 describe('3D-Spielrechnung', () => {
+  it('liefert für Level 1 ohne Steigung den bisherigen Lauf mit Seed 5', () => {
+    const z = neuerLauf(LEVELS[0], 5)
+    let links = true
+    while (z.ergebnis === 'laeuft' && z.t < 400) {
+      if (links && z.T >= 40) links = false
+      else if (!links && z.T < 2) links = true
+      schritt(z, { x: links ? -1 : 0 }, dt)
+    }
+
+    expect(LEVELS[0].steigungJeWelle).toBeUndefined()
+    // Referenzlauf mit dem Rechenkern vor der Einführung der Steigung.
+    expect(z).toMatchObject({
+      ergebnis: 'sieg',
+      t: 125.96666666666208,
+      gestarteteWellen: 3,
+      F: 106.6357895971702,
+      y: 12.98358197574944,
+      Z: 0,
+    })
+  })
+
+  it('lässt bei gleicher Frontstärke die Soldatenverluste pro Welle steigen', () => {
+    const level = testLevel({ steigungJeWelle: 0.1, miniBossWelle: null })
+    const verlust = (welle: number) => {
+      const z = neuerLauf(level, 1)
+      z.gestarteteWellen = welle
+      z.F = level.C
+      z.Z = level.C * 2
+      return summe(schritt(z, { x: -1 }, dt), 'soldatGefallen')
+    }
+
+    expect(verlust(1)).toBeCloseTo(level.soldatenVerlust * level.C * dt * 1.1)
+    expect(verlust(2)).toBeCloseTo(level.soldatenVerlust * level.C * dt * 1.2)
+    expect(verlust(2)).toBeGreaterThan(verlust(1))
+  })
+
   it('wirkt je Ablauf unabhängig von der Schrittweite exakt wie die Tabelle', () => {
     for (const [name, dauer, wirkung] of [['humvee',14,120],['haubitze',6.75,180],['panzer',9.2,160],['hubschrauber',14,240],['mecha',22.55,260]] as const) {
       expect(gesamtDauer(SPEZIAL[name].ablauf)).toBeCloseTo(dauer, 8)
