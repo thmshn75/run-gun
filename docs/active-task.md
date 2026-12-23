@@ -2,69 +2,120 @@
 
 Status: APPROVED
 
-## Task: D9b Aufräumen — V2-Code löschen, Laufcode lesbar machen
+## Task: D9a Ton und ruhige Anzeige — nur im Testgelände
 
-Auftrag Thomas 2026-12-23 ("Setze um" auf Oscars Durchsicht). **Reiner Umbau: das Spiel
-verhält sich danach in jedem Modus exakt wie vorher.** Keine neuen Features, keine
-Balance-, Optik- oder Ablaufänderung, keine neuen Abhängigkeiten.
+Auftrag Thomas 2026-12-23 ("Setze um"). Regel: Neues nur im Testgelände, bis Thomas sein Go
+gibt. **Im normalen Level-Lauf ändert sich nichts** (kein Ton, kein Ton-Knopf, Anzeige wie bisher).
+Testgelände = Lauf mit `testFahrzeug !== null` in `src/v3d/einstieg.ts` (Lobby → TESTGELÄNDE).
+Die Weiche ist **eine** exportierte Funktion `d9Aktiv(test: SpezialName | null): boolean` in
+`src/v3d/klang.ts` (heute `test !== null`); nach Thomas' Go wird nur sie geändert.
+Gehärtet 2026-12-23 (Premortem + Angriffssicht, eine Runde).
 
-### 1. 2D-"Run Gun V2" entfernen (Löschfreigabe Thomas 2026-12-23)
-- `src/v2/` komplett löschen, Import und Szenen-Eintrag `RunGunV2Scene` in `src/main.ts` entfernen.
-- Tests `tests/v2*.test.ts` löschen.
-- `src/assets/v2-helm-blau.png`, `src/assets/v2-helm-rot.png` löschen (nur von V2 benutzt).
-- Klassischer Modus "RUN & GUN" (Phaser, `src/scenes`, `src/systems`, übrige `src/assets`)
-  und Gate-Run bleiben unangetastet. Kommentare, die V2 nur erwähnen, bleiben.
-- Prüfe mit `grep -rn "v2/\|RunGunV2" src tests scripts`, dass kein Verweis übrig ist.
+### 1. Neues Modul `src/v3d/klang.ts` — synthetischer Ton über Web Audio
+**Grundsätze**
+- Keine Audiodateien, keine neuen Abhängigkeiten, keine Netzanfragen. Klänge aus
+  `OscillatorNode` / `AudioBufferSourceNode` + `GainNode` / `BiquadFilterNode`. Eine
+  Ausgangskette: Stimmen → Gesamt-`GainNode` (0,5) → `DynamicsCompressorNode` → Ausgang.
+- **Genau ein `AudioContext` pro Seitenlebensdauer** (Modul-Singleton, lazy beim ersten
+  Freischalten erzeugt, nie `close()`, nie neu anlegen), wiederverwendet über alle Läufe und
+  über Verlassen/Wiedereintritt des 3D-Teils. Der Import von `klang.ts` legt **keinen**
+  Kontext an. Der Kontext wird nur angelegt, wenn ein Testgelände-Lauf läuft oder gestartet wird.
+- **Ein gemeinsamer Rauschpuffer** (1 s, Mono), einmal beim Anlegen des Kontexts erzeugt,
+  für alle Rauschklänge wiederverwendet.
+- **Keine Ausnahme verlässt das Modul:** jede öffentliche Funktion (`verarbeite`, `freischalten`,
+  `pausiere`, `stoppeAlle`, `setzeAn`) in `try/catch`, bei Fehler still „kein Ton“.
+  `resume()` immer ohne `await` im Spielpfad, Promise mit `.catch(() => {})`.
 
-### 2. `src/v3d/lauf.ts` (1190 Zeilen) aufteilen
-- Neue Datei `src/v3d/einsatzbilder.ts`: `panzerSchusszeiten`, `PruefDiagnose`, `Einsatzbilder`
-  samt ihrer privaten Typen/Konstanten (heute Zeilen ~16–467).
-- Neue Datei `src/v3d/horde.ts`: `ZAHL_HOEHEN`, `HordeGasse`, `baueHorde`, `HordeLoecher`
-  samt Hilfsfunktion `basis`.
-- `lauf.ts` behält den Rest (`SpielLauf`, `WeltDarstellung`, Formations-/Boss-Helfer) und
-  **re-exportiert** alles Verschobene (`export { ... } from './einsatzbilder'` usw.), damit
-  bestehende Importe in `src/`, `tests/`, `scripts/` unverändert funktionieren.
-- Zielgröße: keine der drei Dateien über 700 Zeilen.
+**Freischaltung (iOS)**
+- Ein dokumentweiter Listener für `touchend` **und** `click` (Capture-Phase), registriert beim
+  Betreten des 3D-Teils, ruft **synchron im Handler** `freischalten()` auf: legt bei Bedarf den
+  Kontext an (nur wenn `d9Aktiv` für den laufenden oder gerade gewählten Lauf gilt — der Tipp
+  auf einen TESTGELÄNDE-Fahrzeugknopf zählt) und ruft `resume()`. Bei jedem weiteren Tipp
+  erneut, solange `state !== 'running'` (`suspended`, `interrupted` gelten als nicht freigeschaltet).
+- Vorher ist jeder Abspielaufruf ein stilles No-op.
 
-### 3. Lesbarkeit in `src/v3d/*.ts`
-- Zusammengequetschte Zeilen auflösen: höchstens eine Anweisung pro Zeile, keine Zeile über
-  160 Zeichen (Ausnahmen: lange Zeichenketten-Literale, Shader-Quelltext in
-  `wasserSpiegel.ts`, reine Zahlentabellen in `balance3d.ts` dürfen bleiben, aber mehrzeilig
-  umbrechen, wo es ohne Wertänderung geht). Betrifft v. a. `einstieg.ts`, `lauf.ts`,
-  `soldaten.ts`, `oberflaeche.ts`, `szene.ts`.
-- Kein Umbenennen öffentlicher Namen, keine Logikänderung, keine Reihenfolgeänderung von
-  Anweisungen mit Seiteneffekt.
+**Lebenszyklus**
+- In den bestehenden `sichtbar`-Handler (visibilitychange) einhängen: hidden → `pausiere()`
+  (alle Stimmen stoppen und trennen, `suspend()`); visible → nichts erzwingen, der nächste
+  Tipp schaltet wieder frei.
+- `zeigeLobby`, „NOCHMAL“, „WEITER“, Laufwechsel: `stoppeAlle()` (Stimmen stoppen und trennen,
+  Drosseln zurücksetzen), **außer** ein gerade klingender `sieg`/`niederlage`-Klang, der darf
+  ausklingen. Kein `suspend()` dabei.
+- `verlasse` (3D-Teil verlassen): `stoppeAlle()` + `suspend()`, und **jeder in D9a neu
+  registrierte Listener wird im selben Block wie `visibilitychange` entfernt.**
 
-### 4. Wegwerf-Objekte im Bildtakt
-In `Einsatzbilder.ticke()` (Raketenflug: `start.clone().lerp(...)`, `new THREE.Quaternion()`,
-`new THREE.Vector3(...)` je Rakete je Bild) wiederverwendbare Klassenfelder statt neuer
-Objekte pro Bild benutzen. Gleiche Rechnung, gleiche Ergebnisse. Andere Stellen nur, wenn sie
-nachweislich je Bild laufen und der Umbau trivial ist.
+**Aufruf aus der Spielschleife**
+- In `einstieg.ts` direkt nach `const ereignisse = lauf.schritt(...)`: wenn
+  `d9Aktiv(testFahrzeug)` und der Frame nicht pausiert ist,
+  `klang.verarbeite(ereignisse, hatKontakt(lauf.zustand), lauf.zustand.t)` — **in jedem
+  nicht pausierten Frame, auch bei leerer Ereignisliste.** Im pausierten Frame kein Aufruf.
+- Alle Drosseln rechnen mit der übergebenen **Spielzeit** (`lauf.zustand.t`), nicht mit der Wanduhr.
+- Höchstens 4 neue Stimmen pro Aufruf; Überzählige verfallen.
+
+**Stimmen und Klänge**
+- Stimmenklassen: **Dauerfeuer** höchstens 2 gleichzeitig, verdrängt nie andere Klänge.
+  **Übrige** höchstens 10 gleichzeitig; ist voll, wird die älteste verdrängbare Stimme sofort
+  per `stop()` + `disconnect()` beendet. `sieg`/`niederlage` sind nicht verdrängbar.
+- Jede Stimme wird freigegeben bei `onended` **oder** spätestens nach Ablauf
+  (`start + dauer + 0,1 s` Spielzeit, geprüft beim nächsten `verarbeite`-Aufruf danach) — mit
+  `disconnect()` aller ihrer Knoten.
+- Klangtabelle (Drossel = höchstens N Starts pro Sekunde Spielzeit, Überzählige verfallen):
+  | Auslöser (`Ereignis.art`) | Klang | Drossel |
+  |---|---|---|
+  | `eingesammelt`, `vervielfacht` | kurzes helles „Pling“ (Sinus 880→1320 Hz, 80 ms) | 8/s |
+  | `saeuleTreffer` | Eis-Klirren (Rauschen, Hochpass 3 kHz, 60 ms) | 6/s |
+  | `einheitFrei` | Glas zerspringt (Rauschen + 3 fallende Sinus-Töne, 400 ms) | 2/s |
+  | `spezialTreffer` | dumpfer Einschlag (Rauschen, Tiefpass 400 Hz, 350 ms) | 4/s |
+  | `bossTreffer` | metallischer Treffer (Rechteck 220 Hz + Rauschen, 90 ms) | 6/s |
+  | `sieg` / `niederlage` | Tonfolge aufwärts (C-E-G-C) / abwärts (G-E-C), je < 1,2 s | 1 je Lauf |
+  | Dauerfeuer: solange `hatKontakt` true | leises Knattern (Rauschen, Bandpass 1,5 kHz, 25 ms, Pegel 0,15) | 10/s |
+
+**Schalter TON**
+- Knopf `🔊`/`🔇` in der Laufoberfläche oben neben INFO, gleiche Knopf-Optik, 44×44 px.
+  Sichtbarkeit per `style.display`, gesetzt in `starteLauf` und `zeigeLobby` nach
+  `d9Aktiv(testFahrzeug)`: im Normal-Lauf und in der Lobby unsichtbar.
+- Zustand in `localStorage` unter `rg3d.ton.v1` (`'an'`/`'aus'`, Standard an), **einmal beim
+  Laden gelesen** und im Speicher gehalten, beim Umschalten geschrieben; Lese-/Schreibfehler
+  → Speicher-Wert gilt weiter, kein Wurf. Ton aus → `stoppeAlle()`, nichts startet.
+
+### 2. Ruhige Anzeige im Testgelände
+- Neue reine Funktion `laufZeile(test, pruefung, ...)` in `oberflaeche.ts`: im Testgelände
+  ohne `?pruefung=1` → `Welle x/y`; sonst exakt die bisherige `statusZeile(...)`.
+  `einstieg.ts` benutzt `laufZeile` an der Stelle von `statusZeile`.
+
+### 3. Tests (`tests/klang.test.ts`, Anzeige-Test)
+Mit Attrappe statt echtem `AudioContext` (zählt Konstruktoraufrufe, Knoten, `connect`/`disconnect`):
+- `d9Aktiv(null) === false`, `d9Aktiv('panzer') === true`.
+- Import von `klang.ts` legt keinen Kontext an; `verarbeite` ohne Freischaltung wirft nicht,
+  startet nichts.
+- Mehrfaches Freischalten und `stoppeAlle`/`pausiere` legen nie einen zweiten Kontext an.
+- Drossel: 30 `saeuleTreffer` über 1 s Spielzeit → höchstens 6 Starts.
+- Höchstens 4 Starts pro Aufruf; Dauerfeuer nie > 2 Stimmen; Gesamt nie > 12.
+- Verdrängen: verdrängte Stimme bekommt `stop` + `disconnect`; `sieg` wird nie verdrängt.
+- Nach Ablauf ohne `onended` sind alle Knoten getrennt (Zeit-Freigabe).
+- Ton aus: nichts startet. `localStorage.getItem`/`setItem` wirft → kein Wurf aus dem Modul.
+- `laufZeile`: Testgelände → `Welle x/y`; Testgelände + Prüfmodus → alte Zeile; Normal-Lauf → alte Zeile.
 
 ## Akzeptanzkriterien
-1. `npx tsc --noEmit` fehlerfrei, `npx vitest run` grün (Testzahl sinkt nur um die gelöschten
-   v2-Tests), `npm run build` erfolgreich.
-2. `npm run bots3d` liefert dieselbe Ausgabe wie vor dem Umbau (vorher und nachher laufen
-   lassen, Ausgaben vergleichen und im Bericht nennen; ist die Ausgabe zufallsabhängig,
-   Ergebnisvergleich bei festem Seed bzw. Abweichung begründen).
-3. `wc -l src/v3d/lauf.ts src/v3d/einsatzbilder.ts src/v3d/horde.ts`: jede ≤ 700.
-4. `awk 'length>160' src/v3d/*.ts` zeigt nur die erlaubten Ausnahmen (im Bericht auflisten).
-5. Kein Verweis auf `src/v2` mehr; `git status` zeigt keine Änderung außerhalb `src/`, `tests/`,
-   `docs/active-task.md`.
-6. Status am Ende `IMPL_DONE`.
+1. `npx tsc --noEmit`, `npx vitest run`, `npm run build` grün; `npm run -s bots3d` bytegleich zu vorher.
+2. Normaler Level-Lauf: kein Ton-Knopf, Messzeile wie bisher, kein `AudioContext`
+   (Tests oben + Browser-Prüfung durch Claude).
+3. Testgelände: Ton-Knopf sichtbar, Anzeige `Welle x/y`. **„Klänge erklingen“ gilt erst nach
+   Thomas' iPhone-Test** (PWA, Klingelschalter auf laut). Codex liefert im Bericht eine kurze
+   Hör-Checkliste der 7 Klänge mit dem jeweiligen Auslöser im Spiel.
+4. Kein neuer Netzzugriff, keine neue Datei unter `public/`, keine neue Abhängigkeit.
+5. Status am Ende `IMPL_DONE` (Vermerk „Ton am Gerät ungeprüft“).
 
 ## Nicht tun
-- Nichts an `src/scenes`, `src/systems`, `src/config` (außer Import-Bereinigung, falls nötig).
-- Keine Tests ändern außer Löschen der v2-Tests und Importpfade, falls ein Re-Export nicht reicht.
-- Keine Formatierer-Abhängigkeit installieren.
+- Nichts an `src/scenes`, `src/systems`, `src/config`, Phaser-Ton (`noAudio`) bleibt.
+- Keine Balance-, Optik- oder Ablaufänderung im Normal-Lauf.
 
 ## Implementation Summary
 
-- 2D-V2 samt Registrierung, Assets und 10 Testdateien mit 75 Tests entfernt. Die Prüfung mit `grep` findet nur den beibehaltenen Kommentar in `GameScene.ts` und die Negativprüfung in `keinTorlauf.test.ts`.
-- Einsatzdarstellung und Horde in eigene Dateien verschoben. Die bisherigen Importe funktionieren über die Re-Exports in `lauf.ts`. Die Raketenanimation verwendet ihre temporären Vektoren und die Drehung pro Bild wieder.
-- TypeScript-Prüfung und Build erfolgreich. Ein Gesamtlauf mit 606 bestandenen Tests in 66 Dateien. Die Bot-Ausgabe mit festen Seeds ist vor und nach dem Umbau bytegleich.
-- Die einzige Zeile über 160 Zeichen ist der erlaubte Shader in `wasserSpiegel.ts:155` (163 Zeichen). Git zeigt Änderungen ausschließlich in `src/`, `tests/` und dieser Datei.
-- Offen bleibt die Obergrenze für `lauf.ts`. Die geforderte Aufteilung mit getrennten Anweisungen ergibt 841 Zeilen. `einsatzbilder.ts` hat 588 und `horde.ts` 117 Zeilen. Eine weitere Auslagerung braucht eine Freigabe, weil die Spezifikation den übrigen Code in `lauf.ts` belässt.
+- Das Testgelände hat sieben synthetische Klänge, einen gespeicherten 🔊/🔇-Schalter neben INFO und ohne Prüfmodus die Zeile `Welle x/y`. Die gemeinsame Weiche `d9Aktiv` schaltet die Neuerungen für Testläufe frei. Die Tonfreigabe erfolgt beim Tippen, die Stimmen und Freigabe-Listener werden beim Verlassen aufgeräumt. Keine Audiodateien, zusätzlichen Netzzugriffe oder Abhängigkeiten.
+- `npx tsc --noEmit` und `npm run build` erfolgreich. `npm run -s bots3d` vor und nach der Änderung bytegleich. Die erste Gesamtsuite fand einen Fehler in der Anbindung der Tonknopf-Beschriftung an eine DOM-Attrappe. Nach der Korrektur waren der Einzeltest und die zweite Gesamtsuite grün (618/618 Tests in 67 Dateien).
+- Ton am Gerät ungeprüft. Thomas prüft ihn in der iPhone-PWA mit Klingelschalter auf laut. Claudes Browserprüfung für Normal-Lauf und Testgelände steht aus.
+- Hörprobe im Testgelände: Pling beim Sammeln oder Vervielfachen, Eisklirren beim Säulentreffer, Glasbruch bei der Freigabe eines Fahrzeugs, dumpfer Einschlag beim Fahrzeugtreffer, metallischer Ton beim Bosstreffer, steigende oder fallende Tonfolge bei Sieg oder Niederlage und leises Knattern, solange die eigenen Soldaten an der Front Gegnerkontakt haben.
 
-## Review (Claude 2026-12-23)
-APPROVED. tsc, 606 Tests, Build grün; bots3d-Ausgabe bytegleich (selbst nachgeprüft); Live-Probe Testgelände Mecha ohne Fehler. Abweichung lauf.ts 841 statt ≤ 700 Zeilen akzeptiert: Fehler der Spec (Zeilen auflösen verlängert zwangsläufig).
+## Review (Claude 2026-12-23 15:10)
+APPROVED bis auf Hörtest. tsc, 618 Tests, Build grün; bots3d bytegleich (selbst nachgeprüft). Browser (Vorschau): Normal-Lauf 0 AudioContext, kein Ton-Knopf, alte Messzeile; Testgelände Ton-Knopf sichtbar, Zeile "Welle 1/3", 1 AudioContext state running, Umschalten 🔊/🔇 geht, nach Lobby + neuem Testlauf weiterhin 1 Kontext. Offen: Thomas hört am iPhone (Klingelschalter laut), danach Go für Übernahme in den Normal-Lauf (nur d9Aktiv ändern).

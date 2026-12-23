@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fuelleLobby } from '../src/v3d/oberflaeche'
+import { fuelleLobby, laufZeile, statusZeile } from '../src/v3d/oberflaeche'
 
 class ElementProbe {
   style: Record<string, string> = {}
@@ -17,6 +17,15 @@ class ElementProbe {
 }
 
 describe('3D-Lobby Testgelände', () => {
+  it('zeigt nur im Testgelände ohne Prüfmodus die kurze Wellenzeile', () => {
+    const daten = [1, 25.25, 4.8, 8.9, 2, 3] as const
+    const bisher = statusZeile(...daten)
+    expect(laufZeile('panzer', false, ...daten)).toBe('Welle 2/3')
+    expect(laufZeile('panzer', true, ...daten)).toBe(bisher)
+    expect(laufZeile(null, false, ...daten)).toBe(bisher)
+    expect(laufZeile(null, true, ...daten)).toBe(bisher)
+  })
+
   it('zeigt Fahrzeuge erst nach Tippen und klappt bei jedem Öffnen wieder zu', () => {
     vi.stubGlobal('document', { createElement: () => new ElementProbe() })
     try {
