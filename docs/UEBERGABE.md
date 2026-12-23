@@ -1,5 +1,10 @@
 # Uebergabe: Run & Gun
 
+**Stand 2026-12-23 16:10 — D10 online** (Thomas wählte Standbild „mittel“): Lobby → TESTGELÄNDE →
+Schalter „NEUE ANSICHT“ (Standard AUS, `rg3d.d10.v1`). AN: Kamera näher, Strecke nur in der Darstellung
+×0,75 (Rechenkern unverändert), Säulenschaden 0,6, Läufe zählen nicht fürs Konto. `active-task.md`
+APPROVED bis Thomas' iPhone-Test (Gefühl + Leistung messen); nach Go `d10Aktiv()` auf true, dann IDLE.
+
 Stand: 2026-12-23 15:15 — D9 nach Oscars Durchsicht (Thomas: "Setze um"). **D9b** online (89aeeee):
 2D-"Run Gun V2" gelöscht (war nicht mehr erreichbar; klassisches RUN & GUN, das Benni spielt, bleibt
 unangetastet), lauf.ts aufgeteilt (einsatzbilder.ts, horde.ts), gequetschte Zeilen aufgelöst.
