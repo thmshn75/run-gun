@@ -6,8 +6,8 @@ import { baueSzene, gibSzeneFrei } from './szene'
 import { DATEIEN_FEHLER, type Welt } from './szene'
 import { passeKameraAn, setzeAnsicht } from './kamera'
 import { leseWasserStufe } from './wasser'
-import { statusZeile, zeigeOberflaeche, versteckeOberflaeche, fuelleLobby, fuelleWerkstatt, fuelleArsenal } from './oberflaeche'
-import { ladeFortschritt, ladeBestlaeufe, ladeWerkstatt, ladeArsenal, bucheMuenzen, merkeSieg } from './speicher'
+import { statusZeile, zeigeOberflaeche, versteckeOberflaeche, fuelleLobby, fuelleWerkstatt } from './oberflaeche'
+import { ladeFortschritt, ladeBestlaeufe, ladeWerkstatt, bucheMuenzen, merkeSieg } from './speicher'
 import { bricheAb, messBild, messungLaeuft, starteMessung, zeigeMessErgebnis } from './messung'
 import { aktualisiereLetzteMessung, speichereLetzteMessung } from './info'
 import { FingerSteuerung } from './steuerung'
@@ -16,7 +16,7 @@ import { ANSICHT_D10, BUEHNE, LEVELS, type Level } from './balance3d'
 import { d10Aktiv } from './ansicht'
 import { starteEinheit, type Zustand } from './rechnung'
 import type { SpezialName } from './balance3d'
-import { muenzenFuerLauf, wendeStufenAn, wendeArsenalAn, zaehleBesiegt } from './werkstatt'
+import { muenzenFuerLauf, wendeStufenAn, zaehleBesiegt } from './werkstatt'
 
 export function pruefEinsatz(suche: string): SpezialName[] {
   const p = new URLSearchParams(suche)
@@ -64,7 +64,7 @@ export const TEST_FAHRZEUGE: readonly SpezialName[] = ['humvee', 'haubitze', 'pa
 export function testLevel(): Level { return { ...LEVELS[0], P: 10 } }
 export function laufLevel(n: number, test: SpezialName | null, direkt: boolean): Level {
   const basis = test ? testLevel() : LEVELS[n - 1]
-  return direkt ? basis : wendeArsenalAn(wendeStufenAn(basis, ladeWerkstatt().stufen, test !== null), ladeArsenal().reihenfolge)
+  return direkt ? basis : wendeStufenAn(basis, ladeWerkstatt().stufen, test !== null)
 }
 export function zaehltFuerKonto(testFahrzeug: SpezialName | null, direkt: boolean): boolean { return !testFahrzeug && !direkt }
 export interface LaufGutschrift {
@@ -144,6 +144,7 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
   let testAusstehend = false
   let d10 = false
   const direkt = direktStart(location.search)
+  const zeigeMesszeile = new URLSearchParams(location.search).get('pruefung') === '1'
   let infoOffen = false
   let ergebnisOffen = false
   let endeTimer: ReturnType<typeof setTimeout> | undefined
@@ -223,8 +224,10 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
           }
           if (eisFallZeit === null && ereignisse.some(e => e.art === 'einheitFrei')) eisFallZeit = jetzt
         }
-        ui.zahlen.textContent = statusZeile(levelNr, lauf.zustand.t, lauf.zustand.T, lauf.zustand.F, lauf.zustand.gestarteteWellen,
-          lauf.zustand.level.wellen.length)
+        if (zeigeMesszeile) {
+          ui.zahlen.textContent = statusZeile(levelNr, lauf.zustand.t, lauf.zustand.T, lauf.zustand.F, lauf.zustand.gestarteteWellen,
+            lauf.zustand.level.wellen.length)
+        }
         zaehleEnde(endeStat, ereignisse, lauf.zustand.T)
         if (ereignisse.some(e=>e.art==='sieg'||e.art==='niederlage')) {
           bucheEndeEinmal(laufGutschrift, levelNr, lauf.zustand.ergebnis as 'sieg' | 'niederlage', endeStat.besiegt, testFahrzeug, direkt)
@@ -412,6 +415,7 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
       infoOffen = false
       letzterFrame = 0
     })
+    if (!zeigeMesszeile) ui.zahlen.style.display = 'none'
     const starteLauf = (n: number, test: SpezialName | null) => {
       if (!welt || !renderer || !camera || !scene) return
       d10 = d10Aktiv()
@@ -425,7 +429,6 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
       testAusstehend = test !== null
       ui.lobby.style.display = 'none'
       ui.werkstatt.style.display = 'none'
-      ui.arsenal.style.display = 'none'
       ui.ende.style.display = 'none'
       ui.levelText.textContent=test?`Testgelände · ${test.toLocaleUpperCase('de-DE')}`:`Level ${n}`
       pruefDiagnose = pruefDiagnose ? new PruefDiagnose(new URLSearchParams(location.search).get('vorwaermen') !== '0') : null
@@ -460,7 +463,6 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
       testAusstehend = false
       ui.ende.style.display = 'none'
       ui.werkstatt.style.display = 'none'
-      ui.arsenal.style.display = 'none'
       endeAnzeigeUm = null
       ui.zahlen.textContent = ''
       ui.levelText.textContent = ''
@@ -469,10 +471,6 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
         ui.lobby.style.display = 'none'
         fuelleWerkstatt(ui.werkstatt, zeigeLobby)
         ui.werkstatt.style.display = 'block'
-      }, () => {
-        ui.lobby.style.display = 'none'
-        fuelleArsenal(ui.arsenal, zeigeLobby)
-        ui.arsenal.style.display = 'block'
       })
       ui.lobby.style.display='block'
     }

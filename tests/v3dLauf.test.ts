@@ -16,7 +16,6 @@ import { ZombieMasse, type ZombieBau } from '../src/v3d/figuren'
 import { SoldatenMasse, type SoldatenBau } from '../src/v3d/soldaten'
 import type { Welt } from '../src/v3d/szene'
 import { saeulenZiele } from '../src/v3d/szene'
-import { wendeArsenalAn } from '../src/v3d/werkstatt'
 
 function baueWeltAttrappe() {
   const namenBreiten: number[]=[]
@@ -468,11 +467,11 @@ describe('3D-Lauf',()=>{
       nochmal.gibFrei()
     } finally {raume()}
   })
-  it('zeigt die Arsenalfolge ab dem ersten Bild, wiederholt sie nach fünf Fällen und setzt den Zweitstart zurück',()=>{
+  it('zeigt die Standardsäulenfolge ab dem ersten Bild, wiederholt sie nach fünf Fällen und setzt den Zweitstart zurück',()=>{
     const {welt,raume}=baueWeltAttrappe()
     try {
-      const namen=['mecha','humvee','panzer','haubitze','hubschrauber']
-      const level={...wendeArsenalAn(LEVELS[0],namen),P:1,startY:1000,wellen:[],eliteBossZeit:1000}
+      const namen=LEVELS[0].saeulen
+      const level={...LEVELS[0],P:1,startY:1000,wellen:[],eliteBossZeit:1000}
       const z=neuerLauf(level,1),anzeige=new WeltDarstellung(welt,1,undefined,level)
       const vorne=()=>welt.saeulen
         .filter(s=>s.visible)
@@ -490,7 +489,7 @@ describe('3D-Lauf',()=>{
         for(let i=0;i<6;i++) anzeige.zeige(z,new Map(),[],.1,0)
       }
       expect(z.saeulenIndex).toBe(5)
-      expect(vorne()[0]).toBe('fahrzeug-mecha')
+      expect(vorne()[0]).toBe('fahrzeug-humvee')
       expect(z.P).toBeCloseTo(level.P*1.5)
       anzeige.gibFrei()
       const standard=new WeltDarstellung(welt,2,undefined,LEVELS[0])

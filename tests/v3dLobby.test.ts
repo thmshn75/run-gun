@@ -23,7 +23,7 @@ describe('3D-Lobby Testgelände', () => {
       const lobby = new ElementProbe()
       const teste = vi.fn()
       const stand = { hoechstes: 1, levelAnzahl: 1, beste: {}, fahrzeuge: ['humvee', 'mecha'] }
-      const fuellen = () => fuelleLobby(lobby as unknown as HTMLDivElement, stand, vi.fn(), teste)
+      const fuellen = () => fuelleLobby(lobby as unknown as HTMLDivElement, stand, vi.fn(), teste, vi.fn())
       fuellen()
       const schalter = lobby.children[4], fahrzeuge = lobby.children[5]
       expect(schalter.textContent).toBe('▸ TESTGELÄNDE')
@@ -33,6 +33,7 @@ describe('3D-Lobby Testgelände', () => {
       expect(knoepfe.map(b => b.dataset.fahrzeug)).toEqual(['humvee', 'mecha'])
       const beschriftungen = (element: ElementProbe): string[] => [element.textContent, ...element.children.flatMap(beschriftungen)]
       expect(beschriftungen(lobby).some(text => text.includes('NEUE ANSICHT'))).toBe(false)
+      expect(lobby.children[3].children.map(knopf => knopf.textContent)).toEqual(['SPIELEN · LEVEL 1', 'WERKSTATT'])
       schalter.click()
       expect(schalter.textContent).toBe('▾ TESTGELÄNDE')
       expect(schalter.getAttribute('aria-expanded')).toBe('true')

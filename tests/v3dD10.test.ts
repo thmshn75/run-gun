@@ -35,6 +35,25 @@ it('rechnet nur den normalen Level-Lauf fürs Konto an', () => {
   expect(schreibe).toHaveBeenCalledTimes(1)
 })
 
+it('verwendet bei allen Laufarten die Standardsäulenfolge trotz früherer Arsenal-Einstellung', () => {
+  const schluessel = 'rg3d.arsenal.v1'
+  const altwert = JSON.stringify({ version: 1, reihenfolge: [...LEVELS[0].saeulen].reverse() })
+  const speicher = new Map([[schluessel, altwert]])
+  const lesen = vi.fn((name: string) => speicher.get(name) ?? null)
+  const schreiben = vi.fn()
+  const loeschen = vi.fn()
+  vi.stubGlobal('localStorage', { getItem: lesen, setItem: schreiben, removeItem: loeschen })
+
+  for (const [index, level] of LEVELS.entries()) {
+    expect(laufLevel(index + 1, null, false).saeulen).toEqual(level.saeulen)
+    expect(laufLevel(index + 1, null, true).saeulen).toEqual(level.saeulen)
+  }
+  expect(laufLevel(1, 'mecha', false).saeulen).toEqual(LEVELS[0].saeulen)
+  expect(lesen).not.toHaveBeenCalledWith(schluessel)
+  expect(schreiben).not.toHaveBeenCalled()
+  expect(loeschen).not.toHaveBeenCalled()
+})
+
 it('stellt nach AN die Kamera und den Dunst bitgleich wieder her und nutzt bei Resize 23 Grad als Basis', () => {
   const camera = baueKamera(390, 659)
   const scene = new THREE.Scene()
