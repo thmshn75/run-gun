@@ -1,5 +1,12 @@
 # Uebergabe: Run & Gun
 
+**Stand 2026-12-23 16:45 — D11 + D12 online:** Messzeile nur noch mit `?pruefung=1`; Arsenal entfernt
+(Säulen in Standardreihenfolge). Endlos-Level: Lobby-Knopf ENDLOS (immer verfügbar), 200 wachsende
+Wellen, kein Endboss, Rekord + Münzen; `rechnung.ts` hat optional `steigungJeWelle` (Soldatenverlust und
+Bossdruck × (1 + s·Welle)), nur ENDLOS setzt es (0,48). Bots: beste Spielweise Ø Welle 7 / 11,6 / 15,3
+(Stufen 0 / 3 / voll). Offen: Thomas' Spielgefühl am iPhone; Gewehr-Anschlag zweihändig; zwei kleine
+Anzeigefehler (Banner über Messliste, Hubschrauber-Miniatur verdeckt).
+
 **Stand 2026-12-23 16:20 — D10 Standard** (Thomas "Go" 16:06): neue Ansicht + Säulenschaden 0,6 gelten
 für alle Läufe, Schalter entfernt, Läufe zählen wieder fürs Konto; live geprüft. Task IDLE. Offen aus
 Oscars Durchsicht (nicht beauftragt): Messzeile im Normal-Lauf ausblenden, +1-Kästen, Arsenal ohne
