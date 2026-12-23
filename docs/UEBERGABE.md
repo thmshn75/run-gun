@@ -1,5 +1,10 @@
 # Uebergabe: Run & Gun
 
+**Stand 2026-12-23 16:20 — D10 Standard** (Thomas "Go" 16:06): neue Ansicht + Säulenschaden 0,6 gelten
+für alle Läufe, Schalter entfernt, Läufe zählen wieder fürs Konto; live geprüft. Task IDLE. Offen aus
+Oscars Durchsicht (nicht beauftragt): Messzeile im Normal-Lauf ausblenden, +1-Kästen, Arsenal ohne
+Wirkung, Endlos-Level/Sterne-Ziele nach Vollausbau. Kein Ton (Thomas).
+
 **Stand 2026-12-23 16:10 — D10 online** (Thomas wählte Standbild „mittel“): Lobby → TESTGELÄNDE →
 Schalter „NEUE ANSICHT“ (Standard AUS, `rg3d.d10.v1`). AN: Kamera näher, Strecke nur in der Darstellung
 ×0,75 (Rechenkern unverändert), Säulenschaden 0,6, Läufe zählen nicht fürs Konto. `active-task.md`
