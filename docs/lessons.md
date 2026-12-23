@@ -1625,3 +1625,10 @@ weitere Auslagerung zu erlauben. Auflösen verlängert zwangsläufig: 841 Zeilen
 unerfüllbar. **Regel:** Vor dem Handoff jedes Mengenkriterium gegen die anderen Vorgaben
 rechnen (Wirkt eine Vorgabe in die Gegenrichtung?). Größengrenzen nur mit einer Messung
 des Ausgangs und der erwarteten Wirkung jeder Vorgabe setzen.
+
+## 2026-12-23 — Standbilder fürs Handy in Gerätedichte aufnehmen
+
+Erste Varianten-Bilder kamen aus dem Playwright-Fenster mit Pixeldichte 1 (390×659) und wirkten
+am iPhone unscharf (Thomas). **Regel:** Bilder, die Thomas am Handy beurteilen soll, in einem
+eigenen Browser-Kontext mit `deviceScaleFactor: 3`, `isMobile: true` aufnehmen (Spiel rendert
+dann wie am iPhone mit Schärfe 2×); vor dem Senden Pixelmaße prüfen (1170×1977).
