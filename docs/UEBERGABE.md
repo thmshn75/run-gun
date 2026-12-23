@@ -1,6 +1,6 @@
 # Uebergabe: Run & Gun
 
-**Stand 2026-12-23 16:45 — D11 + D12 online:** Messzeile nur noch mit `?pruefung=1`; Arsenal entfernt
+**Stand 2026-12-23 16:55 — D12b:** Endlos-Wellen kommen spätestens 3 s nach geräumter Front (`wellenNachfolgeS`), neu kalibriert (G0 115, W 1,05, Steigung 0,19). **Stand 16:45 — D11 + D12 online:** Messzeile nur noch mit `?pruefung=1`; Arsenal entfernt
 (Säulen in Standardreihenfolge). Endlos-Level: Lobby-Knopf ENDLOS (immer verfügbar), 200 wachsende
 Wellen, kein Endboss, Rekord + Münzen; `rechnung.ts` hat optional `steigungJeWelle` (Soldatenverlust und
 Bossdruck × (1 + s·Welle)), nur ENDLOS setzt es (0,48). Bots: beste Spielweise Ø Welle 7 / 11,6 / 15,3
