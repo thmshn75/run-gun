@@ -40,6 +40,7 @@ export interface Level {
     t: number
     groesse: number
   }[]
+  wellenNachfolgeS?: number
   streuung: number
   miniBossWelle: number | null
   eliteBossZeit: number
@@ -91,13 +92,14 @@ export const LEVELS: Level[] = STUFEN.map(([wellenZahl, groesse], i) => ({
   P: Math.round(150 * (1 + .1 * i)), kMax: i >= 4 ? 5 : 4,
 }))
 
-const G0 = 100
+const G0 = 115
 const W = 1.05
 export const ENDLOS: Level = {
   ...LEVELS[9],
   wellen: Array.from({ length: 200 }, (_, j) => ({ t: 20 * j, groesse: Math.round(G0 * W ** j) })),
+  wellenNachfolgeS: 3,
   eliteBossZeit: Number.POSITIVE_INFINITY,
-  steigungJeWelle: 0.48,
+  steigungJeWelle: 0.19,
 }
 
 export const SPEZIAL = {

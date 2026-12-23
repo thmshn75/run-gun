@@ -71,6 +71,8 @@ export interface Zustand {
   miniBoss: Boss
   eliteBoss: Boss
   gestarteteWellen: number
+  letzterWellenstart?: number
+  frontGeraeumtSeit?: number
   eliteErschienen: boolean
   ergebnis: 'laeuft' | 'sieg' | 'niederlage'
   sendeRest: number
@@ -114,17 +116,36 @@ export function schritt(z: Zustand, eingabe: { x: number }, dt: number): Ereigni
     ereignisse.push({ art, menge, t: z.t, ...extra })
   }
 
-  while (z.gestarteteWellen < l.wellen.length && z.t >= l.wellen[z.gestarteteWellen].t - 1e-9) {
+  const nachfolge = l.wellenNachfolgeS
+  let relativeWellenzeit: number | undefined
+  if (nachfolge !== undefined && z.letzterWellenstart !== undefined) {
+    // Der nächste Schritt beginnt mit dem Frontzustand nach der letzten Kampfrechnung.
+    if (z.Z <= 0 && !z.miniBoss.imFeld && !z.eliteBoss.imFeld) z.frontGeraeumtSeit ??= z.t
+    else z.frontGeraeumtSeit = undefined
+    relativeWellenzeit = z.letzterWellenstart + 20
+    if (z.frontGeraeumtSeit !== undefined) {
+      relativeWellenzeit = Math.min(relativeWellenzeit, z.frontGeraeumtSeit + nachfolge)
+    }
+  }
+
+  while (z.gestarteteWellen < l.wellen.length &&
+         z.t >= (relativeWellenzeit ?? l.wellen[z.gestarteteWellen].t) - 1e-9) {
     const index = z.gestarteteWellen++
     const menge = l.wellen[index].groesse * (1 + l.streuung * (2 * zufall(z) - 1))
     z.Z += menge
     melde('welle', menge)
     z.gasseAnteil = 0
     if (index === l.miniBossWelle) z.miniBoss.imFeld = true
+    if (nachfolge !== undefined) {
+      z.letzterWellenstart = z.t
+      z.frontGeraeumtSeit = undefined
+      break
+    }
   }
   if (!z.eliteErschienen && z.t >= l.eliteBossZeit - 1e-9) {
     z.eliteBoss.imFeld = true
     z.eliteErschienen = true
+    if (nachfolge !== undefined) z.frontGeraeumtSeit = undefined
   }
 
   if (eingabe.x < l.schwelleLinks) {
