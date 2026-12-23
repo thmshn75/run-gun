@@ -1617,3 +1617,11 @@ Punkt **aus einer Eigenschaft der Geometrie** bestimmt werden (z. B. dünnstes E
 Längsachse), nicht über ein Achsenvorzeichen — und der Test prüft zusätzlich das Gegenstück
 (Kolben näher am Körper als die Mündung). Jede neue Figur bekommt im Review ein **großes
 Nahbild von der Seite**, nicht nur das Spielbild.
+
+## 2026-12-23 — Zeilenobergrenze und "Zeilen auflösen" im selben Auftrag
+
+D9b verlangte, gequetschte Zeilen aufzulösen UND `lauf.ts` unter 700 Zeilen zu bringen, ohne
+weitere Auslagerung zu erlauben. Auflösen verlängert zwangsläufig: 841 Zeilen, Kriterium
+unerfüllbar. **Regel:** Vor dem Handoff jedes Mengenkriterium gegen die anderen Vorgaben
+rechnen (Wirkt eine Vorgabe in die Gegenrichtung?). Größengrenzen nur mit einer Messung
+des Ausgangs und der erwarteten Wirkung jeder Vorgabe setzen.
