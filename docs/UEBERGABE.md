@@ -3,7 +3,7 @@
 Stand: 2026-12-23 15:15 — D9 nach Oscars Durchsicht (Thomas: "Setze um"). **D9b** online (89aeeee):
 2D-"Run Gun V2" gelöscht (war nicht mehr erreichbar; klassisches RUN & GUN, das Benni spielt, bleibt
 unangetastet), lauf.ts aufgeteilt (einsatzbilder.ts, horde.ts), gequetschte Zeilen aufgelöst.
-**D9a** online (1066e43): synthetischer Ton (src/v3d/klang.ts) + Anzeige "Welle x/y", **nur im
+**D9a** (1066e43) **zurückgenommen** — Thomas 15:29: "Lass den Ton komplett weg"; kein Ton im 3D-Spiel. Vorher:: synthetischer Ton (src/v3d/klang.ts) + Anzeige "Welle x/y", **nur im
 Testgelände** (Weiche `d9Aktiv`). `docs/active-task.md` steht auf APPROVED bis Thomas' Hörtest am
 iPhone (Klingelschalter laut); nach seinem Go nur `d9Aktiv` auf true für alle Läufe ändern, dann IDLE.
 Bewusst nicht umgesetzt: größere Truppe (zerstört Größenverhältnisse), andere +1-Kästen (Balance).
