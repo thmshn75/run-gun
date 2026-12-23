@@ -6,13 +6,12 @@ import { baueSzene, gibSzeneFrei } from './szene'
 import { DATEIEN_FEHLER, type Welt } from './szene'
 import { passeKameraAn } from './kamera'
 import { leseWasserStufe } from './wasser'
-import { laufZeile, zeigeOberflaeche, versteckeOberflaeche, fuelleLobby, fuelleWerkstatt, fuelleArsenal } from './oberflaeche'
-import * as klang from './klang'
+import { statusZeile, zeigeOberflaeche, versteckeOberflaeche, fuelleLobby, fuelleWerkstatt, fuelleArsenal } from './oberflaeche'
 import { ladeFortschritt, ladeBestlaeufe, ladeWerkstatt, ladeArsenal, bucheMuenzen, merkeSieg } from './speicher'
 import { bricheAb, messBild, messungLaeuft, starteMessung, zeigeMessErgebnis } from './messung'
 import { aktualisiereLetzteMessung, speichereLetzteMessung } from './info'
 import { FingerSteuerung } from './steuerung'
-import { hatKontakt, PruefDiagnose, SpielLauf, WeltDarstellung } from './lauf'
+import { PruefDiagnose, SpielLauf, WeltDarstellung } from './lauf'
 import { LEVELS, type Level } from './balance3d'
 import { starteEinheit, type Zustand } from './rechnung'
 import type { SpezialName } from './balance3d'
@@ -144,7 +143,6 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
   let testFahrzeug: SpezialName | null = null
   let testAusstehend = false
   const direkt = direktStart(location.search)
-  const pruefung = new URLSearchParams(location.search).get('pruefung') === '1'
   let infoOffen = false
   let ergebnisOffen = false
   let endeTimer: ReturnType<typeof setTimeout> | undefined
@@ -153,23 +151,6 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
   let endeAnzeigeUm: number | null = null
   let offlineTimer: ReturnType<typeof setTimeout> | undefined
   let ui: ReturnType<typeof zeigeOberflaeche>
-  const aktualisiereTonKnopf = () => {
-    const an = klang.istAn()
-    ui.ton.textContent = an ? '🔊' : '🔇'
-    ui.ton.setAttribute('aria-pressed', String(an))
-  }
-  const schalteTon = () => {
-    if (!klang.d9Aktiv(testFahrzeug) || finger?.aktiv) return
-    klang.setzeAn(!klang.istAn())
-    aktualisiereTonKnopf()
-  }
-  const tonFreigeben = (event: Event) => {
-    if (beendet || document.hidden) return
-    const knopf = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button[data-fahrzeug]') : null
-    const gewaehlt = knopf && ui.lobby.style.display === 'block' && ui.lobby.contains(knopf)
-      ? TEST_FAHRZEUGE.find(name => name === knopf.dataset.fahrzeug) ?? null : null
-    if (klang.d9Aktiv(gewaehlt ?? testFahrzeug)) klang.freischalten()
-  }
   const canvas = game.canvas
   const groesse = () => {
     if (!aktiv || !renderer || !camera) return
@@ -205,7 +186,6 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
   const sichtbar = () => {
     if (!renderer || beendet) return
     if (document.hidden) {
-      klang.pausiere()
       if (messungLaeuft()) bricheAb('Abgebrochen – Unterbrechung, bitte neu starten')
       renderer.setAnimationLoop(null)
       letzterFrame = 0
@@ -235,15 +215,14 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
       if (lauf && !welt?.nahaufnahme) {
         darstellung?.setzeBild(bildZaehler)
         const ereignisse = lauf.schritt(sek, finger?.ziel ?? null)
-        if (klang.d9Aktiv(testFahrzeug)) klang.verarbeite(ereignisse, hatKontakt(lauf.zustand), lauf.zustand.t)
-        if (eisansicht === 'normal' && pruefung) {
+        if (eisansicht === 'normal' && new URLSearchParams(location.search).get('pruefung') === '1') {
           if (eisTrefferZeit === null && ereignisse.some(e => e.art === 'saeuleTreffer')) {
             eisTrefferZeit = jetzt
             eisProgrammeVor = renderer.info.programs?.length ?? 0
           }
           if (eisFallZeit === null && ereignisse.some(e => e.art === 'einheitFrei')) eisFallZeit = jetzt
         }
-        ui.zahlen.textContent = laufZeile(testFahrzeug, pruefung, levelNr, lauf.zustand.t, lauf.zustand.T, lauf.zustand.F, lauf.zustand.gestarteteWellen,
+        ui.zahlen.textContent = statusZeile(levelNr, lauf.zustand.t, lauf.zustand.T, lauf.zustand.F, lauf.zustand.gestarteteWellen,
           lauf.zustand.level.wellen.length)
         zaehleEnde(endeStat, ereignisse, lauf.zustand.T)
         if (ereignisse.some(e=>e.art==='sieg'||e.art==='niederlage')) {
@@ -373,12 +352,6 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
     if (beendet) return
     beendet = true
     try {
-      klang.stoppeAlle()
-      klang.pausiere()
-      document.removeEventListener('visibilitychange', sichtbar)
-      document.removeEventListener('touchend', tonFreigeben, true)
-      document.removeEventListener('click', tonFreigeben, true)
-      ui?.ton.removeEventListener('click', schalteTon)
       bricheAb(undefined, false)
       if (endeTimer) clearTimeout(endeTimer)
       if (offlineTimer) clearTimeout(offlineTimer)
@@ -397,6 +370,7 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
       versteckeOberflaeche()
       window.removeEventListener('resize', groesse)
       window.removeEventListener('orientationchange', groesse)
+      document.removeEventListener('visibilitychange', sichtbar)
       renderer?.domElement.removeEventListener('webglcontextlost', kontextVerloren)
     } finally {
       canvas.style.visibility = 'visible'
@@ -437,20 +411,12 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
       infoOffen = false
       letzterFrame = 0
     })
-    ui.ton.setAttribute('aria-label', 'Ton')
-    ui.ton.addEventListener('click', schalteTon)
-    aktualisiereTonKnopf()
     const starteLauf = (n: number, test: SpezialName | null) => {
       if(!welt||!renderer||!camera)return
-      klang.stoppeAlle(true)
       lauf?.gibLaufFrei()
       finger?.gibFrei()
       levelNr = n
       testFahrzeug = test
-      const tonSichtbar = klang.d9Aktiv(testFahrzeug)
-      ui.ton.style.display = tonSichtbar ? 'block' : 'none'
-      ui.levelText.style.top = tonSichtbar ? 'calc(env(safe-area-inset-top) + 52px)' : 'calc(env(safe-area-inset-top) + 20px)'
-      ui.zahlen.style.top = tonSichtbar ? 'calc(env(safe-area-inset-top) + 74px)' : 'calc(env(safe-area-inset-top) + 54px)'
       testAusstehend = test !== null
       ui.lobby.style.display = 'none'
       ui.werkstatt.style.display = 'none'
@@ -477,13 +443,11 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
     }
     const zeigeLobby = () => {
       if(!welt)return
-      klang.stoppeAlle(true)
       lauf?.gibLaufFrei()
       lauf = null
       finger?.gibFrei()
       finger = null
       testFahrzeug = null
-      ui.ton.style.display = 'none'
       testAusstehend = false
       ui.ende.style.display = 'none'
       ui.werkstatt.style.display = 'none'
@@ -554,8 +518,6 @@ export async function starte3D(game: Phaser.Game, beimSchliessen: (hinweis?: str
     window.addEventListener('resize', groesse)
     window.addEventListener('orientationchange', groesse)
     document.addEventListener('visibilitychange', sichtbar)
-    document.addEventListener('touchend', tonFreigeben, true)
-    document.addEventListener('click', tonFreigeben, true)
     groesse()
     letzterFrame = 0
     renderer.setAnimationLoop(zeichne)

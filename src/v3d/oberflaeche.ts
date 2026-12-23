@@ -1,6 +1,5 @@
 import { baueInfo } from './info'
-import { WERKSTATT, type SpezialName, type WerkstattArt } from './balance3d'
-import { d9Aktiv } from './klang'
+import { WERKSTATT, type WerkstattArt } from './balance3d'
 import { kaufe, ladeWerkstatt, ladeArsenal, speichereArsenal, standardArsenal } from './speicher'
 import { preis } from './werkstatt'
 
@@ -8,11 +7,6 @@ let container: HTMLDivElement | null = null
 
 export function statusZeile(level: number, zeit: number, T: number, F: number, welle: number, wellen: number): string {
   return `Level ${level} · ${zeit.toFixed(1)} s · T ${Math.floor(T)} · F ${Math.floor(F)} · Welle ${welle}/${wellen}`
-}
-
-export function laufZeile(test: SpezialName | null, pruefung: boolean, level: number, zeit: number, T: number, F: number,
-  welle: number, wellen: number): string {
-  return d9Aktiv(test) && !pruefung ? `Welle ${welle}/${wellen}` : statusZeile(level, zeit, T, F, welle, wellen)
 }
 
 function knopf(text: string, position: Partial<CSSStyleDeclaration>): HTMLButtonElement {
@@ -34,12 +28,7 @@ export function zeigeOberflaeche(zurueck: () => void, messen: () => void, level:
   container.replaceChildren()
   container.style.display = 'block'
   const back = knopf('ZURÜCK', { top: 'calc(env(safe-area-inset-top) + 8px)', left: 'calc(env(safe-area-inset-left) + 8px)' })
-  const kopfRechts = document.createElement('div')
-  Object.assign(kopfRechts.style, { position: 'absolute', top: 'calc(env(safe-area-inset-top) + 8px)',
-    right: 'calc(env(safe-area-inset-right) + 8px)', display: 'flex', gap: '8px', alignItems: 'start' })
-  const infoButton = knopf('INFO', { position: 'static' })
-  const ton = knopf('🔊', { position: 'static', display: 'none', width: '44px', height: '44px', padding: '0' })
-  kopfRechts.append(ton, infoButton)
+  const infoButton = knopf('INFO', { top: 'calc(env(safe-area-inset-top) + 8px)', right: 'calc(env(safe-area-inset-right) + 8px)' })
   const { tafel: info, messen: measure } = baueInfo(beiInfoEnde)
   const levelText = document.createElement('div')
   levelText.textContent = `Level ${level}`
@@ -72,7 +61,7 @@ export function zeigeOberflaeche(zurueck: () => void, messen: () => void, level:
   Object.assign(arsenal.style, { display: 'none', position: 'absolute', top: 'calc(env(safe-area-inset-top) + 60px)',
     bottom: 'calc(env(safe-area-inset-bottom) + 12px)', left: '12px', right: '12px', overflowY: 'auto', overscrollBehavior: 'contain', padding: '14px',
     background: '#0f1e2ef0', borderRadius: '12px', pointerEvents: 'auto', touchAction: 'pan-y', textAlign: 'center', fontSize: '16px' })
-  for (const element of [back, infoButton, ton, measure, info, results]) element.style.pointerEvents = 'auto'
+  for (const element of [back, infoButton, measure, info, results]) element.style.pointerEvents = 'auto'
   levelText.style.pointerEvents = 'none'
   back.addEventListener('click', () => { if (!fingerAktiv()) zurueck() })
   infoButton.addEventListener('click', () => {
@@ -85,8 +74,8 @@ export function zeigeOberflaeche(zurueck: () => void, messen: () => void, level:
     beiInfoEnde?.()
     messen()
   })
-  container.append(back, kopfRechts, levelText, zahlen, results, info, ende, lobby, werkstatt, arsenal)
-  return { messen: measure, ergebnisse: results, info, ton, zahlen, ende, endeText, nochmal, weiter, endeZurueck, lobby, werkstatt, arsenal, levelText }
+  container.append(back, infoButton, levelText, zahlen, results, info, ende, lobby, werkstatt, arsenal)
+  return { messen: measure, ergebnisse: results, info, zahlen, ende, endeText, nochmal, weiter, endeZurueck, lobby, werkstatt, arsenal, levelText }
 }
 
 export function versteckeOberflaeche(): void { if (container) container.style.display = 'none' }
